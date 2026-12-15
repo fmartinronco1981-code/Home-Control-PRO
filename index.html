@@ -11,66 +11,105 @@
 <link rel="manifest" href='data:application/manifest+json,{"name":"HomeControl Pro","short_name":"HomeControl","start_url":".","display":"standalone","background_color":"#eef2f7","theme_color":"#6c63ff","icons":[]}'>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--morado:#6c63ff;--azul:#0284c7;--verde:#0a9d58;--fondo:#eef2f7;--tarjeta:#fff;--texto:#14202e;--gris:#64748b;--borde:#dbe4ee;--rojo:#dc2626}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--fondo);color:var(--texto);padding-bottom:96px}
-header{background:var(--morado);color:#fff;padding:14px 16px 30px;display:flex;align-items:center;gap:14px}
+:root{--bg:#eef4fb;--bg-grad:linear-gradient(180deg,#e7f0fa 0%,#f5f8fc 55%,#eef4fb 100%);--surface:#fff;--surface-soft:#f8fbff;--text:#0f172a;--muted:#64748b;--border:#dbe5f0;--blue:#0284c7;--blue-dark:#0369a1;--blue-soft:#e0f2fe;--green:#059669;--green-dark:#047857;--green-soft:#d1fae5;--amber:#d97706;--amber-soft:#fef3c7;--orange:#f97316;--red:#dc2626;--red-soft:#fee2e2;--morado:#6c63ff;--radius:18px;--radius-sm:12px;--shadow:0 6px 20px rgba(15,23,42,.05);--shadow-sm:0 2px 8px rgba(15,23,42,.04);--tap:44px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;width:100%;max-width:100vw;min-height:100dvh;overflow-x:hidden;background:var(--bg-grad);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.4}
+body{padding-bottom:104px}
+button,input,select,textarea{font-family:inherit;font-size:15px;color:var(--text)}
+button{cursor:pointer;border:none;background:var(--blue);color:#fff;min-height:var(--tap);border-radius:var(--radius-sm);font-weight:700;padding:10px 16px;margin:4px 6px 4px 0;transition:transform .08s ease,background-color .15s ease,opacity .15s ease,box-shadow .15s ease;max-width:100%}
+button:hover:not(:disabled){background:var(--blue-dark)}
+button:active:not(:disabled){transform:scale(.98)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{width:100%;min-width:0;border:1px solid var(--border);background:var(--surface);border-radius:var(--radius-sm);padding:10px 12px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(2,132,199,.14)}
+header{background:var(--morado);color:#fff;padding:16px 16px 34px;display:flex;align-items:center;gap:14px}
 header .menu{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:26px;flex:0 0 auto}
-header h1{margin:0;font-size:23px}header p{margin:2px 0 0;opacity:.92;font-size:14px}
-main{max-width:980px;margin:-18px auto 0;padding:0 12px 16px;position:relative}
-.tarjeta{background:var(--tarjeta);border-radius:22px;padding:18px;margin:0 0 16px;box-shadow:0 4px 18px rgba(20,32,46,.08)}
-.tarjeta h2{margin-top:2px}.tarjeta h3{margin:20px 0 8px}
-label{display:block;font-weight:650;margin:12px 0 5px}input,select,textarea{width:100%;padding:13px;border:1px solid var(--borde);border-radius:14px;font-size:16px;background:#f8fafc}
-button{border:0;border-radius:14px;padding:13px 18px;font-size:16px;font-weight:750;cursor:pointer;background:var(--azul);color:#fff;margin:6px 6px 6px 0;transition:transform .08s,opacity .15s}
-button:active{transform:scale(.98)}button:disabled{opacity:.45;cursor:not-allowed}
-button.secundario{background:#f1f5f9;color:var(--texto);border:1px solid var(--borde)}
-button.peligro{background:#fee2e2;color:var(--rojo)}
-button.naranja{background:#d97706;color:#fff}
-button.verde{background:var(--verde);color:#fff}
-button.salir{background:#fee2e2;color:var(--rojo);border-radius:12px;padding:10px 16px}
-.fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.fila>*{flex:1}.fila button{flex:0 1 auto}
-.barra-superior{position:sticky;top:8px;z-index:60;display:flex;align-items:center;gap:10px;padding:14px 16px}
-.barra-superior .quien{flex:1;min-width:0}.barra-superior select{width:auto;flex:0 1 auto;padding:10px 12px;border-radius:12px;background:#fff;font-weight:700}
-.aviso{background:#fff7d6;border:1px solid #e5cf6b;padding:13px;border-radius:14px;margin-bottom:16px}
-.error{background:#ffe9e7;border:1px solid #f0aaa3;color:#7a1710;padding:12px;border-radius:14px;white-space:pre-wrap;margin-bottom:12px}
-.ok{background:#e5f5e9;border:1px solid #9fd3ae;padding:12px;border-radius:14px;margin-bottom:12px}
-.oculto{display:none!important}.gris{color:var(--gris);font-size:14px}.punto{display:inline-block;width:13px;height:13px;border-radius:50%;vertical-align:-1px;margin-right:7px;background:#16a34a}
-.casa{border:1px solid var(--borde);border-radius:18px;padding:16px;margin:10px 0;background:#fbfcfe}
-.tarea{border:1px solid var(--borde);border-radius:18px;padding:14px;margin:8px 0;background:#fbfcfe}
+header h1{margin:0;font-size:23px;font-weight:900;line-height:1.15}header p{margin:2px 0 0;opacity:.94;font-size:14px}
+main{max-width:980px;margin:-18px auto 0;padding:0 14px 16px;position:relative}
+.tarjeta{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin:0 0 12px;box-shadow:var(--shadow);min-width:0}
+.tarjeta h2{margin:0 0 8px;font-size:20px;font-weight:900;overflow-wrap:anywhere}
+.tarjeta h3{margin:18px 0 8px;font-size:16px;font-weight:800}
+label{display:block;font-weight:700;margin:12px 0 5px;color:var(--text)}
+button.secundario{background:var(--surface-soft);border:1px solid var(--border);color:var(--text)}
+button.secundario:hover:not(:disabled){background:#eef4fb}
+button.peligro{background:var(--red-soft);color:var(--red);border:1px solid #fecaca}
+button.peligro:hover:not(:disabled){background:#fecaca}
+button.naranja{background:var(--amber);color:#fff}
+button.naranja:hover:not(:disabled){background:#b45309}
+button.verde{background:var(--green);color:#fff}
+button.verde:hover:not(:disabled){background:var(--green-dark)}
+button.salir{background:var(--red-soft);color:var(--red);border:1px solid #fecaca;border-radius:10px;padding:8px 14px;min-height:40px;margin:0;flex:0 0 auto}
+.fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-width:0}
+.fila>*{min-width:0}
+.barra-superior{position:sticky;top:8px;z-index:60;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;box-shadow:var(--shadow-sm)}
+.barra-superior .quien{min-width:0;overflow:hidden}
+.linea-identidad{display:flex;align-items:center;gap:8px;min-width:0;font-weight:800;font-size:15px;white-space:nowrap}
+.linea-identidad strong,.linea-identidad .casa-sesion{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.linea-identidad .casa-sesion{color:var(--muted);font-weight:700}
+#correoSesion{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.acciones-sesion{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.barra-superior select{width:auto;max-width:150px;flex:0 1 auto;padding:8px 10px;border-radius:10px;background:var(--surface-soft);font-weight:700;min-height:40px;text-overflow:ellipsis}
+.aviso{border:1px solid #f59e0b;background:var(--amber-soft);color:#92400e;border-radius:14px;padding:10px 14px;margin-bottom:12px;font-size:13px;font-weight:700;box-shadow:var(--shadow-sm)}
+.error{background:var(--red-soft);border:1px solid #fecaca;color:#7f1d1d;padding:12px;border-radius:14px;white-space:pre-wrap;margin-bottom:12px}
+.ok{background:var(--green-soft);border:1px solid #6ee7b7;color:#065f46;padding:12px;border-radius:14px;margin-bottom:12px;overflow-wrap:anywhere}
+.oculto{display:none!important}.gris{color:var(--muted);font-size:13px}
+.punto{display:inline-block;width:9px;height:9px;border-radius:999px;vertical-align:1px;margin-right:2px;background:var(--green);flex:0 0 auto}
+.casa,.tarea{border:1px solid var(--border);border-radius:14px;padding:12px;margin:8px 0;background:var(--surface-soft);display:flex;flex-direction:column;gap:6px;min-width:0}
+.casa h3{margin:0}
 .tarea.hecha{opacity:.65}.tarea.hecha .tarea-titulo{text-decoration:line-through}
-.zona-peligro{border:1px solid #f0aaa3;background:#fff5f4;border-radius:16px;padding:14px;margin-top:16px}
-.etiqueta{display:inline-block;background:#dcfce7;color:#166534;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:750;margin:2px 4px 2px 0}
-.etiqueta.azul-et{background:#e0f2fe;color:#075985}.etiqueta.amarilla-et{background:#fef3c7;color:#92400e}
-.etiqueta.gris-et{background:#e7ede7;color:var(--gris)}.casa h3{margin:0 0 5px}
-.cal-cab,.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.cal-cab{font-weight:700;text-align:center;color:var(--gris);font-size:13px;margin-bottom:6px}
-.dia{min-height:76px;background:#fff;border:1px solid var(--borde);border-radius:14px;padding:7px;font-size:14px;overflow:hidden}
-.dia.con-horas{background:#dcfce7;border-color:#86efac}.dia.fuera{opacity:.38}.dia.hoy{outline:2px solid var(--azul)}
-.dia .dur{font-size:11px;font-weight:700;color:#166534;margin-top:16px}
-.segmentos{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:5px 0}.segmentos span{flex:1}.mini{font-size:11px;line-height:1.25}
-.estadisticas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
-.estadistica{background:#f8fafc;border:1px solid var(--borde);border-radius:16px;padding:14px}
-.estadistica .rotulo{color:var(--gris);font-size:14px}.estadistica .valor{font-size:24px;font-weight:850;margin-top:4px}
-table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 5px;border-bottom:1px solid var(--borde);text-align:left;vertical-align:top}
-.pestanas button{background:#fff;color:var(--texto);border:1px solid var(--borde)}.pestanas button.activa{background:var(--azul);color:#fff;border-color:var(--azul)}
-details{margin-top:12px}summary{font-weight:750;cursor:pointer;padding:8px 0}
-.cabecera-casa{border-top:8px solid var(--morado)}
+.zona-peligro{border:1px solid #fecaca;background:#fff5f4;border-radius:14px;padding:14px;margin-top:16px}
+.etiqueta{display:inline-flex;align-items:center;background:var(--green-soft);color:#065f46;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;margin:2px 4px 2px 0;white-space:nowrap}
+.etiqueta.azul-et{background:var(--blue-soft);color:#075985}.etiqueta.amarilla-et{background:var(--amber-soft);color:#92400e}
+.etiqueta.gris-et{background:#e2e8f0;color:#334155}
+.selector-empleada{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin:0 0 12px;box-shadow:var(--shadow-sm)}
+.selector-empleada label{margin:0;color:var(--muted);font-weight:800}
+.cal-cab,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.cal-cab{margin-bottom:6px;text-align:center;font-size:12px;font-weight:800;color:var(--muted)}
+.dia{min-height:54px;border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:5px 3px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;position:relative;overflow:hidden;font-size:12.5px}
+.dia.con-horas{background:var(--green-soft);border-color:#6ee7b7}.dia.fuera{opacity:.38}.dia.hoy{outline:2.5px solid var(--text);outline-offset:-1px}
+.dia .dur{font-size:9.5px;font-weight:800;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#065f46}
+.segmentos{display:flex;height:8px;border-radius:5px;overflow:hidden;margin:4px 0;width:100%}.segmentos span{flex:1}.mini{font-size:10px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.estadisticas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.estadistica{border:1px solid var(--border);background:var(--surface-soft);border-radius:12px;padding:10px;min-width:0}
+.estadistica .rotulo{font-size:11.5px;color:var(--muted);font-weight:600}
+.estadistica .valor{font-size:17px;font-weight:900;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:8px 5px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+.pestanas{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.pestanas button{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:999px;padding:8px 16px}
+.pestanas button.activa{background:var(--blue);color:#fff;border-color:var(--blue)}
+details{margin-top:12px}summary{font-weight:800;cursor:pointer;padding:8px 0}
+.cabecera-casa{border-left:6px solid var(--morado)}
+.panel-casa{display:none}.panel-casa.activo{display:block}
 .fichaje{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
-.fichaje button{font-size:19px;padding:20px 10px;border-radius:18px;margin:0;width:100%}
-#btnFicharEntrada{background:var(--verde)}#btnFicharSalida{background:var(--azul)}
-@keyframes parpadeo{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(10,157,88,.55)}50%{opacity:.72;box-shadow:0 0 0 12px rgba(10,157,88,0)}}
+.fichaje button{min-height:58px;border-radius:14px;font-size:14px;font-weight:900;letter-spacing:.04em;margin:0;width:100%;padding:10px 6px}
+#btnFicharEntrada.estado-fuera{background:var(--green);color:#fff}
+#btnFicharEntrada.estado-dentro{background:var(--amber-soft);color:#92400e;border:2px solid var(--amber);opacity:1}
+#btnFicharSalida.estado-fuera{background:#e2e8f0;color:#334155}
+#btnFicharSalida.estado-dentro{background:#f59e0b;color:#fff;opacity:1}
+@keyframes parpadeo{0%,100%{background-color:#fef3c7;box-shadow:0 0 0 3px rgba(245,158,11,.42),0 0 16px rgba(245,158,11,.55)}50%{background-color:#fde68a;box-shadow:0 0 0 5px rgba(245,158,11,.52),0 0 22px rgba(245,158,11,.85)}}
 .parpadea{animation:parpadeo 1.1s ease-in-out infinite}
-.tiempo-dentro{text-align:center;font-size:17px;font-weight:800;margin:6px 0 2px}
-.barra-inferior{position:fixed;left:10px;right:10px;bottom:10px;z-index:70;background:#fff;border-radius:22px;box-shadow:0 8px 30px rgba(20,32,46,.22);display:flex;padding:8px;gap:4px;max-width:960px;margin:0 auto}
-.barra-inferior button{flex:1;background:transparent;color:var(--texto);margin:0;padding:12px 2px;border-radius:16px;font-size:14px}
-.barra-inferior button.activa{background:var(--azul);color:#fff}
-.seccion-casa{scroll-margin-top:110px}
+.tiempo-dentro{text-align:center;font-size:17px;font-weight:800;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.barra-inferior{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);width:calc(100% - 24px);max-width:960px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:6px;box-shadow:0 10px 28px rgba(15,23,42,.12);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;z-index:70}
+.barra-inferior button{min-height:48px;border-radius:12px;font-size:12.5px;font-weight:800;color:var(--text);background:transparent;padding:4px 2px;margin:0;line-height:1.15;overflow:hidden;text-overflow:ellipsis}
+.barra-inferior button:hover:not(:disabled){background:var(--surface-soft)}
+.barra-inferior button.activa{background:var(--blue);color:#fff}
 .rueda-par{display:flex;gap:14px;align-items:flex-start}
-.rueda-caja{flex:1;text-align:center}
-.rueda{height:120px;overflow-y:auto;scroll-snap-type:y mandatory;border:1px solid var(--borde);border-radius:14px;background:#fff;padding:40px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.rueda-caja{flex:1;text-align:center;min-width:0}
+.rueda{height:120px;overflow-y:auto;scroll-snap-type:y mandatory;border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:40px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .rueda::-webkit-scrollbar{display:none}
-.rueda-item{height:40px;line-height:40px;scroll-snap-align:center;font-size:20px;color:var(--gris);cursor:pointer}
-.rueda-item.elegido{font-weight:800;color:var(--azul);background:#e0f2fe;border-top:2px solid var(--azul);border-bottom:2px solid var(--azul)}
-.rueda-elegida{font-size:22px;font-weight:800;color:var(--azul);text-align:center;margin:6px 0}
-@media(max-width:650px){.dia{min-height:64px;padding:4px}.mini{display:none}button{width:100%;margin-right:0}.fila button,.pestanas button,.barra-superior button{width:auto}.barra-inferior button{width:auto}}
+.rueda-item{height:40px;line-height:40px;scroll-snap-align:center;font-size:20px;color:var(--muted);cursor:pointer}
+.rueda-item.elegido{font-weight:800;color:var(--blue);background:var(--blue-soft);border-top:2px solid var(--blue);border-bottom:2px solid var(--blue)}
+.rueda-elegida{font-size:22px;font-weight:800;color:var(--blue);text-align:center;margin:6px 0}
+@media(max-width:650px){
+ main{padding:0 10px 16px}.tarjeta{padding:14px}.dia{min-height:50px;padding:4px 2px}.mini{display:none}
+ .barra-superior{gap:8px;padding:10px}.barra-superior select{max-width:118px;padding:8px 6px}
+ button.salir{padding:8px 10px}.linea-identidad{font-size:14px}
+ .fichaje{gap:10px}.barra-inferior button{font-size:11.5px}
+}
+@media(max-width:390px){
+ .barra-superior select{max-width:104px}.selector-empleada{gap:8px;padding:10px}
+ .estadistica .valor{font-size:15px}
+}
 </style>
 </head>
 <body>
@@ -93,9 +132,9 @@ details{margin-top:12px}summary{font-weight:750;cursor:pointer;padding:8px 0}
 </section>
 
 <section id="pantallaApp" class="oculto">
-  <div class="tarjeta barra-superior"><div class="quien"><span class="punto"></span><strong id="quien"></strong> <span id="casaSesion" class="gris"></span><div id="correoSesion" class="gris"></div></div>
-    <select id="selectorCasa" aria-label="Cambiar de casa"><option value="">Casa ▾</option></select>
-    <button id="btnSalir" class="salir">Salir</button></div>
+  <div class="tarjeta barra-superior"><div class="quien"><div class="linea-identidad"><span class="punto"></span><strong id="quien"></strong><span id="casaSesion" class="casa-sesion"></span></div><div id="correoSesion" class="gris"></div></div>
+    <div class="acciones-sesion"><select id="selectorCasa" aria-label="Cambiar de casa"><option value="">Casa ▾</option></select>
+    <button id="btnSalir" class="salir">Salir</button></div></div>
   <nav class="pestanas" id="pestanas">
     <button data-vista="calendario" class="activa">Calendario</button>
     <button data-vista="casas">Casas</button>
@@ -138,7 +177,7 @@ details{margin-top:12px}summary{font-weight:750;cursor:pointer;padding:8px 0}
     <h2>Cobros</h2><div id="resumenCobros"></div><div id="listaCobros"></div>
   </section>
 </section>
-<p class="gris" style="text-align:center">HomeControl Pro · cuarta versión</p>
+<p class="gris" style="text-align:center">HomeControl Pro · quinta versión</p>
 </main>
 
 <script>
@@ -155,7 +194,7 @@ const euros = n => Number(n || 0).toLocaleString("es-ES",{style:"currency",curre
 const fechaHora = v => v ? new Date(v).toLocaleString("es-ES",{dateStyle:"short",timeStyle:"short"}) : "—";
 const fecha = v => v ? new Date(v).toLocaleDateString("es-ES") : "—";
 let sb = null, usuario = null, perfil = null, membresias = [], membresiasArchivadas = [], turnos = [], turnosArchivados = [], cobros = [], peticiones = [], peticionesError = false, tareas = [], tareasError = false;
-let casaAbiertaId = null, modoRegistro = false, correccionTurnoId = null, correccionModo = "directa", temporizadorDentro = null;
+let casaAbiertaId = null, pestanaCasa = "turnos", empleadaFiltroId = null, modoRegistro = false, correccionTurnoId = null, correccionModo = "directa", temporizadorDentro = null;
 let mesVisible = new Date(); mesVisible.setDate(1);
 
 function mensaje(texto, tipo){
@@ -343,9 +382,9 @@ function mostrarVistaCasa(){
   pintarDetalleCasa(casaAbiertaId);
   window.scrollTo({top:0});
 }
-function abrirCasa(id){ casaAbiertaId=id; pintarSelectorCasa(); mostrarVistaCasa(); }
+function abrirCasa(id){ if(casaAbiertaId!==id){ pestanaCasa="turnos"; empleadaFiltroId=null; } casaAbiertaId=id; pintarSelectorCasa(); mostrarVistaCasa(); }
 function cerrarCasa(){
-  casaAbiertaId=null; correccionTurnoId=null; pintarSelectorCasa();
+  casaAbiertaId=null; pestanaCasa="turnos"; empleadaFiltroId=null; correccionTurnoId=null; pintarSelectorCasa();
   $("vistaCasa").classList.add("oculto");
   $("pestanas").classList.remove("oculto");
   cambiarVista("casas");
@@ -377,11 +416,11 @@ function pintarCasas(){
     : "<p>Aún no tienes casas. Crea la tuya, añade una que gestiones tú o acepta una invitación.</p>";
   document.querySelectorAll("[data-abrir-casa]").forEach(b=>b.onclick=()=>abrirCasa(b.dataset.abrirCasa));
 }
-function calendarioCasaHTML(houseId, verTarifa){
+function calendarioCasaHTML(houseId, verTarifa, empleadaId){
   const y=mesVisible.getFullYear(), mo=mesVisible.getMonth();
   const primero=new Date(y,mo,1), desplazamiento=(primero.getDay()+6)%7;
   const inicio=new Date(y,mo,1-desplazamiento), hoy=new Date();
-  const deCasa=turnos.filter(t=>t.house_id===houseId);
+  const deCasa=turnos.filter(t=>t.house_id===houseId&&(!empleadaId||t.employee_user_id===empleadaId));
   const delMes=deCasa.filter(t=>{const f=new Date(t.start_at);return f.getFullYear()===y&&f.getMonth()===mo;});
   const diasTrabajados=new Set(delMes.map(t=>new Date(t.start_at).toDateString())).size;
   const confirmados=delMes.filter(t=>t.end_at);
@@ -429,8 +468,10 @@ async function pintarDetalleCasa(houseId){
   let miembros=[];
   try { miembros=await miembrosDeCasa(houseId); } catch(e){ mensaje(errorEspanol(e),"error"); }
   const empleadas=miembros.filter(x=>x.role==="employee");
-  const turnosCasa=(archivada?turnosArchivados:turnos).filter(t=>t.house_id===houseId);
-  const abierto=turnosCasa.find(t=>t.employee_user_id===usuario.id && !t.end_at);
+  const turnosCasaTodos=(archivada?turnosArchivados:turnos).filter(t=>t.house_id===houseId);
+  if(esPropietario&&empleadas.length&&!empleadas.some(x=>x.user_id===empleadaFiltroId)) empleadaFiltroId=empleadas[0].user_id;
+  const turnosCasa=esPropietario&&empleadaFiltroId?turnosCasaTodos.filter(t=>t.employee_user_id===empleadaFiltroId):turnosCasaTodos;
+  const abierto=turnosCasaTodos.find(t=>t.employee_user_id===usuario.id && !t.end_at);
   const ahora=new Date(), iniMes=new Date(ahora.getFullYear(),ahora.getMonth(),1), finMes=new Date(ahora.getFullYear(),ahora.getMonth()+1,1);
   const delMes=turnosCasa.filter(t=>new Date(t.start_at)>=iniMes&&new Date(t.start_at)<finMes);
   const totalMes=delMes.reduce((s,t)=>s+importeTurno(t),0);
@@ -444,13 +485,60 @@ async function pintarDetalleCasa(houseId){
     <p class="gris">${esPropietario?"Eres propietario":"Eres empleada"} · ${gestionaElla?"Casa gestionada por la empleada":"Casa gestionada por el propietario"} · Suscripción: ${esc(casa.subscription_status)}${casa.trial_ends_at?` · prueba hasta ${fecha(casa.trial_ends_at)}`:""}</p>
     ${archivada?`<div class="aviso"><strong>Casa eliminada.</strong> Solo estás viendo su histórico: turnos y cobros se conservan, pero ya no se puede fichar, invitar ni añadir turnos.</div>`:""}
     ${verTarifa&&turnosCasa.some(sinTarifa)?`<div class="aviso"><strong>Falta poner la tarifa.</strong> Hay turnos con importe 0 porque la tarifa está sin poner. Ponla en «Mi color y tarifa» y los turnos nuevos ya saldrán con importe.</div>`:""}
+  </div>
+  <div class="tarjeta panel-casa ${pestanaCasa==="turnos"?"activo":""}" data-panel-casa="turnos">
+    ${esPropietario?`<div class="selector-empleada"><label for="selectorEmpleada">Empleada:</label><select id="selectorEmpleada">${empleadas.length?empleadas.map(x=>`<option value="${esc(x.user_id)}" ${x.user_id===empleadaFiltroId?"selected":""}>${esc((x.profiles&&x.profiles.full_name)||"Empleada")}</option>`).join(""):`<option value="">Sin empleadas todavía</option>`}</select></div>`:""}
     ${!archivada && !esPropietario && !gestionaElla ? `<div id="seccionFichaje" class="seccion-casa">
       ${abierto?`<div class="tiempo-dentro">Dentro desde las ${new Date(abierto.start_at).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})} · <span id="tiempoDentro">0h 00m</span></div>`:""}
       <div class="fichaje">
-        <button id="btnFicharEntrada" class="${abierto?"parpadea":""}" ${abierto?"disabled":""}>Fichar entrada</button>
-        <button id="btnFicharSalida" ${abierto?"":"disabled"}>Fichar salida</button>
+        <button id="btnFicharEntrada" class="${abierto?"estado-dentro parpadea":"estado-fuera"}" ${abierto?"disabled":""}>Fichar entrada</button>
+        <button id="btnFicharSalida" class="${abierto?"estado-dentro":"estado-fuera"}" ${abierto?"":"disabled"}>Fichar salida</button>
       </div></div>` : ""}
-    ${calendarioCasaHTML(houseId, verTarifa)}
+    ${calendarioCasaHTML(houseId, verTarifa, esPropietario?empleadaFiltroId:null)}
+    ${peticionesError?`<div class="aviso">Falta ejecutar en Supabase la migración de peticiones de corrección para poder pedir/aprobar correcciones.</div>`:""}
+    ${esPropietario&&pendientes.length?`<h3>Peticiones de corrección pendientes (${pendientes.length})</h3>
+      ${pendientes.map(x=>{const emp=miembros.find(y=>y.user_id===x.employee_user_id);const t=turnos.find(y=>y.id===x.shift_id);return `<div class="casa">
+        <strong>${esc((emp&&emp.profiles&&emp.profiles.full_name)||"Empleada")}</strong>
+        <div>Turno actual: ${t?fechaHora(t.start_at)+" – "+fechaHora(t.end_at):"—"}</div>
+        <div>Pide: ${fechaHora(x.requested_start_at)} – ${fechaHora(x.requested_end_at)}</div>
+        <div class="gris">Motivo: ${esc(x.reason)}</div>
+        <button data-aprobar="${esc(x.id)}">Aprobar</button>
+        <button data-rechazar="${esc(x.id)}" class="peligro">Rechazar</button></div>`;}).join("")}`:""}
+    ${!esPropietario&&peticionesCasa.length?`<h3>Mis peticiones de corrección</h3>
+      ${peticionesCasa.slice(0,10).map(x=>`<div>${fechaHora(x.requested_start_at)} – ${fechaHora(x.requested_end_at)} · <strong>${x.status==="pending"?"Pendiente":x.status==="approved"?"Aprobada":"Rechazada"}</strong><div class="gris">${esc(x.reason)}</div></div>`).join("")}`:""}
+    ${puedeAjustar&&!archivada?`<details id="detallesManual"><summary>Añadir turno manual</summary>
+      ${esPropietario?`<label>Empleada</label><select id="manualEmpleada">${empleadas.map(x=>`<option value="${esc(x.user_id)}" ${x.user_id===empleadaFiltroId?"selected":""}>${esc((x.profiles&&x.profiles.full_name)||"Empleada")}</option>`).join("")}</select>`:""}
+      <label>Fecha</label><input id="manualFecha" type="date">
+      ${ruedaHTML("manualInicio","Hora de entrada",9,0)}
+      ${ruedaHTML("manualFin","Hora de salida",13,0)}
+      <label>Notas</label><input id="manualNotas">
+      <button id="btnTurnoManual">Guardar turno</button>
+    </details>`:""}
+    <h3 id="seccionTurnos" class="seccion-casa">Turnos · ${fecha(new Date().toISOString())}</h3>
+    ${(()=>{const hoy=new Date();const deHoy=turnosCasa.filter(t=>new Date(t.start_at).toDateString()===hoy.toDateString());
+      const conf=deHoy.filter(t=>t.end_at).reduce((sum,t)=>sum+horasTurno(t),0);
+      const pend=deHoy.filter(t=>!t.end_at).length;
+      return `<div class="gris">Confirmado: ${duracionTexto(conf)} · Pendiente: ${pend?pend+" en curso":"0h 00m"}</div>`;})()}
+    ${puedeAjustar&&!archivada?`<button id="btnAnadirTurno" class="verde" style="width:100%">+ Añadir turno</button>`:""}
+    ${turnosCasa.slice().sort((a,b)=>new Date(b.start_at)-new Date(a.start_at)).map(t=>`<div class="casa">
+      <div><strong>${fechaHora(t.start_at)} – ${t.end_at?fechaHora(t.end_at):"en curso"}</strong>
+      ${t.source==="manual"?`<span class="etiqueta amarilla-et">Manual</span>`:""}${t.end_at?`<span class="etiqueta">Confirmado</span>`:`<span class="etiqueta azul-et">En curso</span>`}</div>
+      <div class="gris">Duración: <strong>${duracionTexto(horasTurno(t))}</strong>${verTarifa?` · Tarifa: ${t.hourly_rate!=null&&Number(t.hourly_rate)>0?euros(t.hourly_rate)+"/h":"falta poner la tarifa"} · Importe: <strong>${sinTarifa(t)?"Falta tarifa":euros(importeTurno(t))}</strong>`:""}${t.clock_in_far?" · Fichó lejos":""}${!t.clock_in_latitude&&t.source==="clock"?" · Sin ubicación":""}</div>
+      <div>${puedeAjustar&&!archivada?`<button data-corregir="${esc(t.id)}" class="secundario">Ajustar</button><button data-anular="${esc(t.id)}" class="peligro">Eliminar</button>`
+         :(!archivada&&t.employee_user_id===usuario.id?`<button data-pedir="${esc(t.id)}" class="secundario">Pedir corrección</button>`:"")}</div>
+    </div>`).join("") || "<p class='gris'>Sin turnos este periodo.</p>"}
+    <div id="panelCorreccion" class="oculto">
+      <h3 id="tituloCorreccion">Corregir turno</h3>
+      <label>Fecha de entrada</label><input id="corrFecha" type="date">
+      ${ruedaHTML("corrInicio","Hora de entrada correcta",9,0)}
+      ${ruedaHTML("corrFin","Hora de salida correcta",13,0)}
+      <label><input id="corrAbierto" type="checkbox" style="width:auto"> El turno sigue abierto (sin salida)</label>
+      <label>Motivo (obligatorio)</label><input id="corrMotivo">
+      <button id="btnGuardarCorreccion">Guardar</button>
+      <button id="btnCancelarCorreccion" class="secundario">Cancelar</button>
+    </div>
+  </div>
+  <div class="tarjeta panel-casa ${pestanaCasa==="empleadas"?"activo":""}" data-panel-casa="empleadas">
     <h3 id="seccionEmpleadas" class="seccion-casa">EMPLEADAS DE ESTA CASA</h3>
     ${miembros.filter(x=>x.role==="owner").map(x=>`<div class="gris">${esc((x.profiles&&x.profiles.full_name)||"Sin nombre")} · propietario</div>`).join("")}
     ${empleadas.length?empleadas.map(x=>`<div class="casa"><div class="fila"><strong style="font-size:19px">${esc((x.profiles&&x.profiles.full_name)||"Sin nombre")}</strong>
@@ -463,46 +551,10 @@ async function pintarDetalleCasa(houseId){
     ${puedeGestionarCasa&&!archivada?`<button id="btnInvitarEmpleadaGrande" style="width:100%">Invitar empleada</button>
     <button class="secundario" style="width:100%" disabled>Añadir empleada sin cuenta · próximamente</button>
     <p class="gris">Sin cuenta: solo su ficha para meter turnos y pagos a mano, sin enlace. Esta opción llegará en una próxima versión; de momento invita por enlace.</p>`:""}
-    ${peticionesError?`<div class="aviso">Falta ejecutar en Supabase la migración de peticiones de corrección para poder pedir/aprobar correcciones.</div>`:""}
-    ${esPropietario&&pendientes.length?`<h3>Peticiones de corrección pendientes (${pendientes.length})</h3>
-      ${pendientes.map(x=>{const emp=miembros.find(y=>y.user_id===x.employee_user_id);const t=turnos.find(y=>y.id===x.shift_id);return `<div class="casa">
-        <strong>${esc((emp&&emp.profiles&&emp.profiles.full_name)||"Empleada")}</strong>
-        <div>Turno actual: ${t?fechaHora(t.start_at)+" – "+fechaHora(t.end_at):"—"}</div>
-        <div>Pide: ${fechaHora(x.requested_start_at)} – ${fechaHora(x.requested_end_at)}</div>
-        <div class="gris">Motivo: ${esc(x.reason)}</div>
-        <button data-aprobar="${esc(x.id)}">Aprobar</button>
-        <button data-rechazar="${esc(x.id)}" class="peligro">Rechazar</button></div>`;}).join("")}`:""}
-    ${!esPropietario&&peticionesCasa.length?`<h3>Mis peticiones de corrección</h3>
-      ${peticionesCasa.slice(0,10).map(x=>`<div>${fechaHora(x.requested_start_at)} – ${fechaHora(x.requested_end_at)} · <strong>${x.status==="pending"?"Pendiente":x.status==="approved"?"Aprobada":"Rechazada"}</strong><div class="gris">${esc(x.reason)}</div></div>`).join("")}`:""}
-    <h3 id="seccionTareas" class="seccion-casa">Tareas${tareasPendientes.length?` <span class="etiqueta">${tareasPendientes.length} pendiente${tareasPendientes.length===1?"":"s"}</span>`:""}</h3>
-    ${tareasError?`<div class="aviso">Falta ejecutar en Supabase la migración de tareas para poder usarlas.</div>`:""}
-    ${tareasCasa.length ? tareasPendientes.concat(tareasHechas).map(x=>`<div class="tarea ${x.status==="done"?"hecha":""}">
-      <div class="tarea-titulo"><strong>${esc(x.title)}</strong>${x.status==="done"?`<span class="etiqueta gris-et">Hecha</span>`:""}</div>
-      ${x.detail?`<div>${esc(x.detail)}</div>`:""}
-      <div class="gris">${x.assigned_user_id?`Para: ${esc(nombrePersona(x.assigned_user_id))}`:"Para todas las empleadas"}${x.due_date?` · Fecha: ${fecha(x.due_date+"T12:00:00")}`:""}${x.status==="done"&&x.done_at?` · Hecha ${fechaHora(x.done_at)}`:""}</div>
-      ${!archivada?`<button data-tarea-estado="${esc(x.id)}" data-hecha="${x.status==="done"?"0":"1"}" class="${x.status==="done"?"secundario":""}">${x.status==="done"?"Marcar pendiente":"Marcar hecha"}</button>
-      ${puedeGestionarCasa?`<button data-tarea-borrar="${esc(x.id)}" class="peligro">Borrar tarea</button>`:""}`:""}
-    </div>`).join("") : "<p class='gris'>Sin tareas en esta casa.</p>"}
-    ${puedeGestionarCasa&&!archivada?`<div class="casa"><strong>ASIGNAR TAREA ESPECIAL</strong>
-      ${esPropietario?`<label>Empleada</label><select id="tareaAsignada"><option value="">Todas las empleadas</option>${empleadas.map(x=>`<option value="${esc(x.user_id)}">${esc((x.profiles&&x.profiles.full_name)||"Empleada")}</option>`).join("")}</select>`:""}
-      <label>Fecha de la tarea</label><input id="tareaFecha" type="date">
-      <label>Tarea</label><input id="tareaTitulo" placeholder="Ej: Limpiar hornos o cambiar sábanas">
-      <label>Detalle (opcional)</label><input id="tareaDetalle">
-      <button id="btnCrearTarea" style="width:100%">Asignar tarea</button>
-    </div>`:""}
-    <div class="gris" style="font-weight:800;letter-spacing:.04em">TAREAS ASIGNADAS (${fecha(new Date().toISOString())}) · ${tareasCasa.length}</div>
     ${(esPropietario || gestionaElla) && !archivada ? `<h3>Invitar</h3>
       ${esPropietario?`<button id="btnInvitarEmpleada">Invitar empleada por WhatsApp</button><button id="btnInvitarPropietario" class="secundario">Invitar propietario extra</button>`:""}
       ${gestionaElla && !esPropietario?`<button id="btnInvitarPropietario">Invitar al propietario por WhatsApp</button>`:""}
       <div id="enlaceInvitacion"></div>`:""}
-    ${puedeAjustar&&!archivada?`<details id="detallesManual"><summary>Añadir turno manual</summary>
-      ${esPropietario?`<label>Empleada</label><select id="manualEmpleada">${empleadas.map(x=>`<option value="${esc(x.user_id)}">${esc((x.profiles&&x.profiles.full_name)||"Empleada")}</option>`).join("")}</select>`:""}
-      <label>Fecha</label><input id="manualFecha" type="date">
-      ${ruedaHTML("manualInicio","Hora de entrada",9,0)}
-      ${ruedaHTML("manualFin","Hora de salida",13,0)}
-      <label>Notas</label><input id="manualNotas">
-      <button id="btnTurnoManual">Guardar turno</button>
-    </details>`:""}
     ${puedeGestionarCasa&&!archivada?`<details><summary>Ajustes de la casa</summary>
       <label>Nombre de la casa</label><input id="ajusteNombre" value="${esc(casa.name)}">
       <label>Dirección (opcional)</label><input id="ajusteDireccion" value="${esc(casa.address||"")}">
@@ -524,52 +576,55 @@ async function pintarDetalleCasa(houseId){
       <button id="btnLocCasa" class="secundario">Usar mi ubicación actual como casa y guardar</button>
       <button id="btnLocGuardar" class="secundario">Guardar sin cambiar ubicación</button>
     </details>`:""}
-    <h3 id="seccionTurnos" class="seccion-casa">Turnos · ${fecha(new Date().toISOString())}</h3>
-    ${(()=>{const hoy=new Date();const deHoy=turnosCasa.filter(t=>new Date(t.start_at).toDateString()===hoy.toDateString());
-      const conf=deHoy.filter(t=>t.end_at).reduce((sum,t)=>sum+horasTurno(t),0);
-      const pend=deHoy.filter(t=>!t.end_at).length;
-      return `<div class="gris">Confirmado: ${duracionTexto(conf)} · Pendiente: ${pend?pend+" en curso":"0h 00m"}</div>`;})()}
-    ${puedeAjustar&&!archivada?`<button id="btnAnadirTurno" class="verde" style="width:100%">+ Añadir turno</button>`:""}
+  </div>
+  <div class="tarjeta panel-casa ${pestanaCasa==="tareas"?"activo":""}" data-panel-casa="tareas">
+    <h3 id="seccionTareas" class="seccion-casa">Tareas${tareasPendientes.length?` <span class="etiqueta">${tareasPendientes.length} pendiente${tareasPendientes.length===1?"":"s"}</span>`:""}</h3>
+    ${tareasError?`<div class="aviso">Falta ejecutar en Supabase la migración de tareas para poder usarlas.</div>`:""}
+    ${tareasCasa.length ? tareasPendientes.concat(tareasHechas).map(x=>`<div class="tarea ${x.status==="done"?"hecha":""}">
+      <div class="tarea-titulo"><strong>${esc(x.title)}</strong>${x.status==="done"?`<span class="etiqueta gris-et">Hecha</span>`:""}</div>
+      ${x.detail?`<div>${esc(x.detail)}</div>`:""}
+      <div class="gris">${x.assigned_user_id?`Para: ${esc(nombrePersona(x.assigned_user_id))}`:"Para todas las empleadas"}${x.due_date?` · Fecha: ${fecha(x.due_date+"T12:00:00")}`:""}${x.status==="done"&&x.done_at?` · Hecha ${fechaHora(x.done_at)}`:""}</div>
+      ${!archivada?`<button data-tarea-estado="${esc(x.id)}" data-hecha="${x.status==="done"?"0":"1"}" class="${x.status==="done"?"secundario":""}">${x.status==="done"?"Marcar pendiente":"Marcar hecha"}</button>
+      ${puedeGestionarCasa?`<button data-tarea-borrar="${esc(x.id)}" class="peligro">Borrar tarea</button>`:""}`:""}
+    </div>`).join("") : "<p class='gris'>Sin tareas en esta casa.</p>"}
+    ${puedeGestionarCasa&&!archivada?`<div class="casa"><strong>ASIGNAR TAREA ESPECIAL</strong>
+      ${esPropietario?`<label>Empleada</label><select id="tareaAsignada"><option value="">Todas las empleadas</option>${empleadas.map(x=>`<option value="${esc(x.user_id)}">${esc((x.profiles&&x.profiles.full_name)||"Empleada")}</option>`).join("")}</select>`:""}
+      <label>Fecha de la tarea</label><input id="tareaFecha" type="date">
+      <label>Tarea</label><input id="tareaTitulo" placeholder="Ej: Limpiar hornos o cambiar sábanas">
+      <label>Detalle (opcional)</label><input id="tareaDetalle">
+      <button id="btnCrearTarea" style="width:100%">Asignar tarea</button>
+    </div>`:""}
+    <div class="gris" style="font-weight:800;letter-spacing:.04em">TAREAS ASIGNADAS (${fecha(new Date().toISOString())}) · ${tareasCasa.length}</div>
+  </div>
+  <div class="tarjeta panel-casa ${pestanaCasa==="chat"?"activo":""}" data-panel-casa="chat">
+    <h3 id="seccionChat" class="seccion-casa">Chat</h3>
+    <p class="gris">El chat de la casa llegará próximamente. De momento, WhatsApp sigue siendo el camino rápido.</p>
+  </div>
+  <div class="tarjeta panel-casa ${pestanaCasa==="mespago"?"activo":""}" data-panel-casa="mespago">
     <h3 id="seccionMesPago" class="seccion-casa">Mes / Pago · Este mes: ${horasMes.toFixed(2)} h${verTarifa?` · ${turnosCasa.some(sinTarifa)?"falta poner la tarifa":euros(totalMes)}`:""}</h3>
     <button id="btnExportar" class="secundario">Exportar registro CSV</button>
-    <div style="overflow:auto"><table><thead><tr><th>Entrada</th><th>Salida</th><th>Horas</th>${verTarifa?"<th>Importe</th>":""}<th></th></tr></thead><tbody>
-    ${turnosCasa.slice().sort((a,b)=>new Date(b.start_at)-new Date(a.start_at)).map(t=>`<tr>
-      <td>${fechaHora(t.start_at)} ${t.source==="manual"?`<span class="etiqueta amarilla-et">Manual</span>`:""}${t.end_at?`<span class="etiqueta">Confirmado</span>`:`<span class="etiqueta azul-et">En curso</span>`}${t.clock_in_far?"<br><span class='gris'>Fichó lejos</span>":""}${!t.clock_in_latitude&&t.source==="clock"?"<br><span class='gris'>Sin ubicación</span>":""}</td>
-      <td>${fechaHora(t.end_at)}</td><td>${duracionTexto(horasTurno(t))}</td>${verTarifa?`<td>${sinTarifa(t)?"<strong>Falta tarifa</strong>":euros(importeTurno(t))}</td>`:""}
-      <td>${puedeAjustar&&!archivada?`<button data-corregir="${esc(t.id)}" class="secundario">Ajustar</button><button data-anular="${esc(t.id)}" class="peligro">Eliminar</button>`
-         :(!archivada&&t.employee_user_id===usuario.id?`<button data-pedir="${esc(t.id)}" class="secundario">Pedir corrección</button>`:"")}</td></tr>`).join("") || "<tr><td colspan='5'>Sin turnos este periodo.</td></tr>"}
-    </tbody></table></div>
-    <div id="panelCorreccion" class="oculto">
-      <h3 id="tituloCorreccion">Corregir turno</h3>
-      <label>Fecha de entrada</label><input id="corrFecha" type="date">
-      ${ruedaHTML("corrInicio","Hora de entrada correcta",9,0)}
-      ${ruedaHTML("corrFin","Hora de salida correcta",13,0)}
-      <label><input id="corrAbierto" type="checkbox" style="width:auto"> El turno sigue abierto (sin salida)</label>
-      <label>Motivo (obligatorio)</label><input id="corrMotivo">
-      <button id="btnGuardarCorreccion">Guardar</button>
-      <button id="btnCancelarCorreccion" class="secundario">Cancelar</button>
-    </div>
     ${(esPropietario||gestionaElla)&&!archivada?`<details><summary>Registrar cobro de esta casa</summary>
-      ${esPropietario?`<label>Empleada</label><select id="cobroEmpleada">${empleadas.map(x=>`<option value="${esc(x.user_id)}">${esc((x.profiles&&x.profiles.full_name)||"Empleada")}</option>`).join("")}</select>`:""}
+      ${esPropietario?`<label>Empleada</label><select id="cobroEmpleada">${empleadas.map(x=>`<option value="${esc(x.user_id)}" ${x.user_id===empleadaFiltroId?"selected":""}>${esc((x.profiles&&x.profiles.full_name)||"Empleada")}</option>`).join("")}</select>`:""}
       <div class="fila"><div><label>Desde</label><input id="cobroDesde" type="date"></div><div><label>Hasta</label><input id="cobroHasta" type="date"></div></div>
       <label>Importe (€)</label><input id="cobroImporte" type="number" min="0" step="0.01" value="${totalMes.toFixed(2)}">
       <label>Estado</label><select id="cobroEstado"><option value="pending">Pendiente</option><option value="confirmed">Confirmado</option><option value="paid">Pagado</option></select>
       <button id="btnCrearCobro">Guardar cobro</button></details>`:""}
-    <h3 id="seccionChat" class="seccion-casa">Chat</h3>
-    <p class="gris">El chat de la casa llegará próximamente. De momento, WhatsApp sigue siendo el camino rápido.</p>
   </div>
   <nav class="barra-inferior" aria-label="Secciones de la casa">
-    <button data-ir="seccionTurnos" class="activa">Turnos</button>
-    <button data-ir="seccionEmpleadas">Empleadas</button>
-    <button data-ir="seccionTareas">Tareas</button>
-    <button data-ir="seccionChat">Chat</button>
-    <button data-ir="seccionMesPago">Mes /<br>Pago</button>
+    <button data-panel="turnos" class="${pestanaCasa==="turnos"?"activa":""}">Turnos</button>
+    <button data-panel="empleadas" class="${pestanaCasa==="empleadas"?"activa":""}">Empleadas</button>
+    <button data-panel="tareas" class="${pestanaCasa==="tareas"?"activa":""}">Tareas</button>
+    <button data-panel="chat" class="${pestanaCasa==="chat"?"activa":""}">Chat</button>
+    <button data-panel="mespago" class="${pestanaCasa==="mespago"?"activa":""}">Mes /<br>Pago</button>
   </nav>`;
   $("btnVolverCasas").onclick=()=>cerrarCasa();
-  document.querySelectorAll("[data-ir]").forEach(b=>b.onclick=()=>{
-    document.querySelectorAll("[data-ir]").forEach(x=>x.classList.toggle("activa",x===b));
-    const destino=$(b.dataset.ir); if(destino) destino.scrollIntoView({behavior:"smooth"});
+  document.querySelectorAll("[data-panel]").forEach(b=>b.onclick=()=>{
+    pestanaCasa=b.dataset.panel;
+    document.querySelectorAll("[data-panel]").forEach(x=>x.classList.toggle("activa",x===b));
+    document.querySelectorAll("[data-panel-casa]").forEach(x=>x.classList.toggle("activo",x.dataset.panelCasa===pestanaCasa));
+    window.scrollTo({top:0});
   });
+  if($("selectorEmpleada")) $("selectorEmpleada").onchange=()=>{ empleadaFiltroId=$("selectorEmpleada").value||null; pintarDetalleCasa(houseId); };
   document.querySelectorAll("[data-mes-hoy]").forEach(b=>b.onclick=()=>accion(async()=>{
     mesVisible=new Date(); mesVisible.setDate(1);
     await cargarTurnosYCobros(); pintarTodo();
