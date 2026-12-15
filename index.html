@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<title>HomeControl Pro</title>
+<!-- PWA: manifest inline. Para instalacion completa faltarian manifest.json,
+     iconos 192/512 y service-worker.js como archivos aparte en GitHub;
+     la app funciona igual sin ellos. -->
+<link rel="manifest" href='data:application/manifest+json,{"name":"HomeControl Pro","short_name":"HomeControl","start_url":".","display":"standalone","background_color":"#f6f7f4","theme_color":"#14532d","icons":[]}'>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--verde:#14532d;--verde2:#1b7a43;--fondo:#f6f7f4;--tarjeta:#fff;--texto:#17211a;--gris:#66736a;--borde:#dde3dc;--rojo:#b42318;--amarillo:#fff7d6}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--fondo);color:var(--texto)}
+header{background:var(--verde);color:#fff;padding:16px}header h1{margin:0;font-size:24px}header p{margin:4px 0 0;opacity:.9;font-size:14px}
+main{max-width:980px;margin:0 auto;padding:16px}.tarjeta{background:var(--tarjeta);border:1px solid var(--borde);border-radius:16px;padding:16px;margin:0 0 16px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+label{display:block;font-weight:650;margin:12px 0 5px}input,select,textarea{width:100%;padding:12px;border:1px solid #b9c4ba;border-radius:10px;font-size:16px;background:#fff}
+button{border:0;border-radius:10px;padding:12px 16px;font-size:16px;font-weight:700;cursor:pointer;background:var(--verde2);color:#fff;margin:6px 6px 6px 0}
+button.secundario{background:#e7ede7;color:var(--verde)}button.peligro{background:var(--rojo)}
+.fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.fila>*{flex:1}.fila button{flex:0 1 auto}
+.aviso{background:var(--amarillo);border:1px solid #e5cf6b;padding:13px;border-radius:12px;margin-bottom:16px}
+.error{background:#ffe9e7;border:1px solid #f0aaa3;color:#7a1710;padding:12px;border-radius:12px;white-space:pre-wrap;margin-bottom:12px}
+.ok{background:#e5f5e9;border:1px solid #9fd3ae;padding:12px;border-radius:12px;margin-bottom:12px}
+.oculto{display:none!important}.gris{color:var(--gris);font-size:14px}.punto{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:7px;border:1px solid rgba(0,0,0,.2)}
+.casa{border:1px solid var(--borde);border-radius:14px;padding:14px;margin:10px 0}.casa h3{margin:0 0 5px}
+.cal-cab,.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.cal-cab{font-weight:700;text-align:center;color:var(--gris);font-size:13px;margin-bottom:5px}
+.dia{min-height:74px;background:#fff;border:1px solid var(--borde);border-radius:10px;padding:6px;font-size:13px;overflow:hidden}.dia.fuera{opacity:.38}.dia.hoy{outline:2px solid var(--verde2)}
+.segmentos{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:5px 0}.segmentos span{flex:1}.mini{font-size:11px;line-height:1.25}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 5px;border-bottom:1px solid var(--borde);text-align:left;vertical-align:top}
+.pestanas button{background:#e7ede7;color:var(--verde)}.pestanas button.activa{background:var(--verde);color:#fff}
+details{margin-top:12px}summary{font-weight:750;cursor:pointer;padding:8px 0}
+@media(max-width:650px){main{padding:10px}.dia{min-height:62px;padding:4px}.mini{display:none}button{width:100%;margin-right:0}.fila button,.pestanas button{width:auto}}
+</style>
+</head>
+<body>
+<header><h1>HomeControl Pro</h1><p>Turnos, fichajes y cobros de casa, sin líos.</p></header>
+<main>
+<div id="avisoConfig" class="aviso oculto"><strong>Falta conectar Supabase.</strong><br>Abre este archivo y pega tu URL y tu clave pública en el bloque CONFIG del principio del script. Nunca pegues la clave secreta.</div>
+<div id="mensaje"></div>
+
+<section id="pantallaLogin" class="tarjeta">
+  <h2 id="tituloLogin">Entrar</h2>
+  <div id="camposRegistro" class="oculto">
+    <label for="nombre">Nombre</label><input id="nombre" autocomplete="name">
+    <label for="movil">Móvil</label><input id="movil" autocomplete="tel" inputmode="tel">
+  </div>
+  <label for="correo">Correo</label><input id="correo" type="email" autocomplete="email">
+  <label for="clave">Contraseña</label><input id="clave" type="password" autocomplete="current-password">
+  <button id="btnEntrar">Entrar</button>
+  <button id="btnRegistro" class="secundario">Crear usuario nuevo</button>
+  <p class="gris">No tienes que elegir si eres propietario o empleada: el rol va por cada casa.</p>
+</section>
+
+<section id="pantallaApp" class="oculto">
+  <div class="tarjeta fila"><div><strong id="quien"></strong><div id="correoSesion" class="gris"></div></div><button id="btnSalir" class="secundario">Cerrar sesión</button></div>
+  <nav class="pestanas">
+    <button data-vista="calendario" class="activa">Calendario</button>
+    <button data-vista="casas">Casas</button>
+    <button data-vista="cobros">Cobros</button>
+  </nav>
+
+  <section id="vistaCalendario" class="tarjeta">
+    <div class="fila"><button id="mesAnterior" class="secundario">←</button><h2 id="tituloMes" style="text-align:center"></h2><button id="mesSiguiente" class="secundario">→</button></div>
+    <div class="cal-cab"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
+    <div id="calendario" class="cal"></div>
+    <div id="leyenda"></div>
+  </section>
+
+  <section id="vistaCasas" class="oculto">
+    <div class="tarjeta">
+      <h2>Mis casas</h2><div id="listaCasas"></div>
+      <details><summary>Crear mi casa (soy propietario)</summary>
+        <label>Nombre de la casa</label><input id="nuevaCasaNombre" placeholder="Ej.: Casa de Las Rozas">
+        <label>Color en mi calendario</label><input id="nuevaCasaColor" type="color" value="#2563eb">
+        <button id="btnCrearCasa">Crear mi casa</button>
+      </details>
+      <details><summary>Añadir casa que gestiono yo (soy empleada)</summary>
+        <label>Nombre de la casa</label><input id="casaGestionadaNombre" placeholder="Ej.: Casa de Carmen">
+        <label>Mi tarifa por hora (€)</label><input id="casaGestionadaTarifa" type="number" min="0" step="0.01">
+        <label>Color en mi calendario</label><input id="casaGestionadaColor" type="color" value="#db2777">
+        <button id="btnCrearGestionada">Añadir casa que gestiono yo</button>
+      </details>
+      <details id="bloqueInvitacion"><summary>Tengo una invitación</summary>
+        <label>Pega el enlace o el código de invitación</label><input id="tokenPegado">
+        <label>Tu nombre</label><input id="invNombre">
+        <label>Tu móvil</label><input id="invMovil" inputmode="tel">
+        <button id="btnAceptarPegada">Aceptar invitación</button>
+      </details>
+    </div>
+    <div id="detalleCasa"></div>
+  </section>
+
+  <section id="vistaCobros" class="tarjeta oculto">
+    <h2>Cobros</h2><div id="resumenCobros"></div><div id="listaCobros"></div>
+  </section>
+</section>
+<p class="gris" style="text-align:center">HomeControl Pro · primera versión</p>
+</main>
+
+<script>
+"use strict";
+/* ================= CONFIG: PEGA AQUÍ TUS DATOS DE SUPABASE ================= */
+const SUPABASE_URL = "https://bxpptrxwmjyaqtpxagoa.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_-H5GGzFvfO09AsE7NM2CRw_nB01fD9O";
+/* Clave pública (anon/publishable), nunca la secreta/service_role.           */
+/* ========================================================================== */
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const euros = n => Number(n || 0).toLocaleString("es-ES",{style:"currency",currency:"EUR"});
+const fechaHora = v => v ? new Date(v).toLocaleString("es-ES",{dateStyle:"short",timeStyle:"short"}) : "—";
+const fecha = v => v ? new Date(v).toLocaleDateString("es-ES") : "—";
+let sb = null, usuario = null, perfil = null, membresias = [], turnos = [], cobros = [];
+let casaAbiertaId = null, modoRegistro = false;
+let mesVisible = new Date(); mesVisible.setDate(1);
+
+function mensaje(texto, tipo){
+  $("mensaje").innerHTML = texto ? `<div class="${tipo === "error" ? "error" : "ok"}">${esc(texto)}</div>` : "";
+  if (texto) window.scrollTo({top:0,behavior:"smooth"});
+}
+function errorEspanol(e){
+  const t = String((e && e.message) || e || "Error desconocido");
+  if (/Invalid login credentials/i.test(t)) return "Correo o contraseña incorrectos.";
+  if (/already registered/i.test(t)) return "Ese correo ya tiene usuario. Pulsa Entrar.";
+  if (/Email not confirmed/i.test(t)) return "Confirma tu correo desde el mensaje que te hemos enviado y vuelve a entrar.";
+  if (/Failed to fetch/i.test(t)) return "No se puede conectar con Supabase. Revisa la URL, la clave pública y que el proyecto no esté pausado.";
+  return t;
+}
+async function accion(fn){
+  try { mensaje(""); return await fn(); }
+  catch(e){ mensaje(errorEspanol(e),"error"); }
+}
+function tokenDeTexto(texto){
+  const t = String(texto || "").trim();
+  try { return new URL(t).searchParams.get("inv") || t; } catch { return t; }
+}
+function guardarInvitacionPendiente(){
+  const inv = new URLSearchParams(location.search).get("inv");
+  if (inv) sessionStorage.setItem("hcpro_invitacion", inv);
+}
+function posicionOpcional(){
+  if (!navigator.geolocation) return Promise.resolve({});
+  return new Promise(resolve => {
+    navigator.geolocation.getCurrentPosition(
+      p => resolve({p_latitude:p.coords.latitude,p_longitude:p.coords.longitude,p_accuracy_m:p.coords.accuracy}),
+      () => resolve({}), {timeout:6000,maximumAge:60000});
+  });
+}
+
+async function iniciar(){
+  guardarInvitacionPendiente();
+  if (SUPABASE_URL.includes("PEGA_AQUI") || SUPABASE_ANON_KEY.includes("PEGA_AQUI")){
+    $("avisoConfig").classList.remove("oculto"); return;
+  }
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+  });
+  const {data} = await sb.auth.getSession();
+  usuario = data.session ? data.session.user : null;
+  sb.auth.onAuthStateChange(async (_e, session) => {
+    usuario = session ? session.user : null;
+    if (usuario) await cargarTodo(); else mostrarLogin();
+  });
+  if (usuario) await cargarTodo(); else mostrarLogin();
+}
+function mostrarLogin(){
+  $("pantallaLogin").classList.remove("oculto");
+  $("pantallaApp").classList.add("oculto");
+}
+async function cargarTodo(){
+  const p = await sb.from("profiles").select("*").eq("id",usuario.id).maybeSingle();
+  perfil = p.data || {full_name:"",phone:""};
+  const m = await sb.from("house_members")
+    .select("*, houses(*)")
+    .eq("user_id",usuario.id).eq("status","active")
+    .order("joined_at");
+  if (m.error) throw m.error;
+  membresias = (m.data || []).filter(x => x.houses && !x.houses.archived_at);
+  await cargarTurnosYCobros();
+  $("pantallaLogin").classList.add("oculto");
+  $("pantallaApp").classList.remove("oculto");
+  $("quien").textContent = perfil.full_name || "Mi cuenta";
+  $("correoSesion").textContent = usuario.email || "";
+  pintarTodo();
+  const pendiente = sessionStorage.getItem("hcpro_invitacion");
+  if (pendiente){
+    cambiarVista("casas");
+    $("bloqueInvitacion").open = true;
+    $("tokenPegado").value = pendiente;
+    $("invNombre").value = perfil.full_name || "";
+    $("invMovil").value = perfil.phone || "";
+    mensaje("Tienes una invitación pendiente. Revisa tu nombre y móvil en «Tengo una invitación» y pulsa Aceptar invitación.");
+  }
+}
+async function cargarTurnosYCobros(){
+  const inicio = new Date(mesVisible.getFullYear(),mesVisible.getMonth()-1,1).toISOString();
+  const fin = new Date(mesVisible.getFullYear(),mesVisible.getMonth()+2,1).toISOString();
+  const t = await sb.from("shifts").select("*").is("deleted_at",null)
+    .gte("start_at",inicio).lt("start_at",fin).order("start_at");
+  if (t.error) throw t.error;
+  turnos = t.data || [];
+  const c = await sb.from("payments").select("*").order("period_start",{ascending:false}).limit(200);
+  if (c.error) throw c.error;
+  cobros = c.data || [];
+}
+function casaDe(id){ return membresias.find(m => m.house_id === id); }
+function nombreCasa(id){
+  const m = casaDe(id); if (m) return m.houses.name;
+  const c = cobros.find(c => c.house_id === id);
+  return (c && c.house_name_snapshot) || "Casa";
+}
+function colorCasa(id){ const m = casaDe(id); return m ? m.color : "#2563eb"; }
+function horasTurno(t){ return t.end_at ? Math.max(0,(new Date(t.end_at)-new Date(t.start_at))/3600000) : 0; }
+function importeTurno(t){ return horasTurno(t) * Number(t.hourly_rate || 0); }
+
+function pintarTodo(){ pintarCalendario(); pintarCasas(); pintarCobros(); if(casaAbiertaId) pintarDetalleCasa(casaAbiertaId); }
+function pintarCalendario(){
+  $("tituloMes").textContent = mesVisible.toLocaleDateString("es-ES",{month:"long",year:"numeric"});
+  const y=mesVisible.getFullYear(), mo=mesVisible.getMonth();
+  const primero=new Date(y,mo,1), desplazamiento=(primero.getDay()+6)%7;
+  const inicio=new Date(y,mo,1-desplazamiento), hoy=new Date();
+  let html="";
+  for(let i=0;i<42;i++){
+    const d=new Date(inicio); d.setDate(inicio.getDate()+i);
+    const delDia=turnos.filter(t=>{const f=new Date(t.start_at);return f.getFullYear()===d.getFullYear()&&f.getMonth()===d.getMonth()&&f.getDate()===d.getDate();});
+    const segmentos=delDia.map(t=>`<span title="${esc(nombreCasa(t.house_id))}" style="background:${esc(colorCasa(t.house_id))}"></span>`).join("");
+    const mini=delDia.slice(0,3).map(t=>`<div class="mini">${esc(nombreCasa(t.house_id))} ${new Date(t.start_at).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}${t.end_at?"–"+new Date(t.end_at).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}):" · abierto"}</div>`).join("");
+    html+=`<div class="dia ${d.getMonth()!==mo?"fuera":""} ${d.toDateString()===hoy.toDateString()?"hoy":""}"><strong>${d.getDate()}</strong>${segmentos?`<div class="segmentos">${segmentos}</div>`:""}${mini}</div>`;
+  }
+  $("calendario").innerHTML=html;
+  $("leyenda").innerHTML=membresias.map(m=>`<div><span class="punto" style="background:${esc(m.color)}"></span>${esc(m.houses.name)} · ${m.role==="owner"?"propietario":"empleada"}</div>`).join("")
+    || "<p class='gris'>Aún no tienes casas. Ve a Casas para crear una o aceptar una invitación.</p>";
+}
+function pintarCasas(){
+  $("listaCasas").innerHTML = membresias.length ? membresias.map(m=>`
+    <div class="casa"><h3><span class="punto" style="background:${esc(m.color)}"></span>${esc(m.houses.name)}</h3>
+    <div class="gris">${m.role==="owner"?"Eres propietario":"Eres empleada"} · ${m.houses.house_type==="employee_managed"?"La gestiona la empleada":"La gestiona el propietario"}${m.hourly_rate!=null?` · ${euros(m.hourly_rate)}/hora`:""}</div>
+    <button data-abrir-casa="${esc(m.house_id)}">Abrir casa</button></div>`).join("")
+    : "<p>Aún no tienes casas. Crea la tuya, añade una que gestiones tú o acepta una invitación.</p>";
+  document.querySelectorAll("[data-abrir-casa]").forEach(b=>b.onclick=()=>{casaAbiertaId=b.dataset.abrirCasa;pintarDetalleCasa(casaAbiertaId);});
+}
+async function miembrosDeCasa(houseId){
+  const r=await sb.from("house_members").select("*, profiles(full_name,phone)")
+    .eq("house_id",houseId).eq("status","active").order("role");
+  if(r.error) throw r.error; return r.data||[];
+}
+async function pintarDetalleCasa(houseId){
+  const m=casaDe(houseId); if(!m) return;
+  const casa=m.houses, esPropietario=m.role==="owner", gestionaElla=casa.house_type==="employee_managed";
+  let miembros=[];
+  try { miembros=await miembrosDeCasa(houseId); } catch(e){ mensaje(errorEspanol(e),"error"); }
+  const empleadas=miembros.filter(x=>x.role==="employee");
+  const turnosCasa=turnos.filter(t=>t.house_id===houseId);
+  const abierto=turnosCasa.find(t=>t.employee_user_id===usuario.id && !t.end_at);
+  const ahora=new Date(), iniMes=new Date(ahora.getFullYear(),ahora.getMonth(),1), finMes=new Date(ahora.getFullYear(),ahora.getMonth()+1,1);
+  const delMes=turnosCasa.filter(t=>new Date(t.start_at)>=iniMes&&new Date(t.start_at)<finMes);
+  const totalMes=delMes.reduce((s,t)=>s+importeTurno(t),0);
+  const horasMes=delMes.reduce((s,t)=>s+horasTurno(t),0);
+  $("detalleCasa").innerHTML=`
+  <div class="tarjeta"><h2><span class="punto" style="background:${esc(m.color)}"></span>${esc(casa.name)}</h2>
+    <p class="gris">${esPropietario?"Eres propietario":"Eres empleada"} · ${gestionaElla?"Casa gestionada por la empleada":"Casa gestionada por el propietario"} · Suscripción: ${esc(casa.subscription_status)}${casa.trial_ends_at?` · prueba hasta ${fecha(casa.trial_ends_at)}`:""}</p>
+    <h3>Personas</h3>${miembros.map(x=>`<div>${esc((x.profiles&&x.profiles.full_name)||"Sin nombre")} · ${x.role==="owner"?"propietario":"empleada"}${x.hourly_rate!=null?` · ${euros(x.hourly_rate)}/hora`:""}</div>`).join("")}
+    ${!esPropietario && !gestionaElla ? (abierto
+      ? `<p><strong>Turno abierto desde ${fechaHora(abierto.start_at)}</strong></p><button id="btnFicharSalida">Fichar salida</button>`
+      : `<button id="btnFicharEntrada">Fichar entrada</button>`) : ""}
+    ${(esPropietario || gestionaElla) ? `<h3>Invitar</h3>
+      ${esPropietario?`<button id="btnInvitarEmpleada">Invitar empleada por WhatsApp</button><button id="btnInvitarPropietario" class="secundario">Invitar propietario extra</button>`:""}
+      ${gestionaElla && !esPropietario?`<button id="btnInvitarPropietario">Invitar al propietario por WhatsApp</button>`:""}
+      <div id="enlaceInvitacion"></div>`:""}
+    <details><summary>Añadir turno manual</summary>
+      ${esPropietario?`<label>Empleada</label><select id="manualEmpleada">${empleadas.map(x=>`<option value="${esc(x.user_id)}">${esc((x.profiles&&x.profiles.full_name)||"Empleada")}</option>`).join("")}</select>`:""}
+      <label>Fecha</label><input id="manualFecha" type="date">
+      <div class="fila"><div><label>Entrada</label><input id="manualInicio" type="time"></div><div><label>Salida</label><input id="manualFin" type="time"></div></div>
+      <label>Notas</label><input id="manualNotas">
+      <button id="btnTurnoManual">Guardar turno</button>
+    </details>
+    <details><summary>Mi color y tarifa</summary>
+      <label>Color de esta casa en mi calendario</label><input id="miColor" type="color" value="${esc(m.color)}">
+      <button id="btnColor" class="secundario">Guardar color</button>
+      ${empleadas.map(x=>`<label>Tarifa de ${esc((x.profiles&&x.profiles.full_name)||"empleada")} (€/hora)</label><div class="fila"><input id="tarifa-${esc(x.user_id)}" type="number" min="0" step="0.01" value="${x.hourly_rate==null?"":x.hourly_rate}"><button data-tarifa="${esc(x.user_id)}" class="secundario">Guardar tarifa</button></div>`).join("")}
+    </details>
+    ${(esPropietario||gestionaElla)?`<details><summary>Ubicación al fichar (opcional)</summary>
+      <label><input id="locActiva" type="checkbox" style="width:auto" ${casa.location_enabled?"checked":""}> Registrar ubicación y avisar si se ficha lejos (nunca bloquea)</label>
+      <label>Radio en metros</label><input id="locRadio" type="number" min="25" max="2000" value="${casa.geofence_radius_m||150}">
+      <button id="btnLocCasa" class="secundario">Usar mi ubicación actual como casa y guardar</button>
+      <button id="btnLocGuardar" class="secundario">Guardar sin cambiar ubicación</button>
+    </details>`:""}
+    <h3>Este mes: ${horasMes.toFixed(2)} h · ${euros(totalMes)}</h3>
+    <button id="btnExportar" class="secundario">Exportar registro CSV</button>
+    <div style="overflow:auto"><table><thead><tr><th>Entrada</th><th>Salida</th><th>Horas</th><th>Importe</th><th></th></tr></thead><tbody>
+    ${turnosCasa.slice().sort((a,b)=>new Date(b.start_at)-new Date(a.start_at)).map(t=>`<tr>
+      <td>${fechaHora(t.start_at)}${t.clock_in_far?"<br><span class='gris'>Fichó lejos</span>":""}${!t.clock_in_latitude&&t.source==="clock"?"<br><span class='gris'>Sin ubicación</span>":""}</td>
+      <td>${fechaHora(t.end_at)}</td><td>${horasTurno(t).toFixed(2)}</td><td>${euros(importeTurno(t))}</td>
+      <td><button data-corregir="${esc(t.id)}" class="secundario">Corregir</button><button data-anular="${esc(t.id)}" class="peligro">Anular</button></td></tr>`).join("") || "<tr><td colspan='5'>Sin turnos este periodo.</td></tr>"}
+    </tbody></table></div>
+    ${(esPropietario||gestionaElla)?`<details><summary>Registrar cobro de esta casa</summary>
+      ${esPropietario?`<label>Empleada</label><select id="cobroEmpleada">${empleadas.map(x=>`<option value="${esc(x.user_id)}">${esc((x.profiles&&x.profiles.full_name)||"Empleada")}</option>`).join("")}</select>`:""}
+      <div class="fila"><div><label>Desde</label><input id="cobroDesde" type="date"></div><div><label>Hasta</label><input id="cobroHasta" type="date"></div></div>
+      <label>Importe (€)</label><input id="cobroImporte" type="number" min="0" step="0.01" value="${totalMes.toFixed(2)}">
+      <label>Estado</label><select id="cobroEstado"><option value="pending">Pendiente</option><option value="confirmed">Confirmado</option><option value="paid">Pagado</option></select>
+      <button id="btnCrearCobro">Guardar cobro</button></details>`:""}
+  </div>`;
+  const hoyISO=new Date().toISOString().slice(0,10);
+  if($("manualFecha")) $("manualFecha").value=hoyISO;
+  if($("cobroDesde")) $("cobroDesde").value=iniMes.toISOString().slice(0,10);
+  if($("cobroHasta")) $("cobroHasta").value=new Date(finMes-86400000).toISOString().slice(0,10);
+  if($("btnFicharEntrada")) $("btnFicharEntrada").onclick=()=>accion(async()=>{
+    const pos=casa.location_enabled?await posicionOpcional():{};
+    const r=await sb.rpc("clock_in",Object.assign({p_house_id:houseId},pos)); if(r.error) throw r.error;
+    mensaje(pos.p_latitude?"Entrada fichada con ubicación.":"Entrada fichada sin ubicación."); await cargarTodo();
+  });
+  if($("btnFicharSalida")) $("btnFicharSalida").onclick=()=>accion(async()=>{
+    const pos=casa.location_enabled?await posicionOpcional():{};
+    const r=await sb.rpc("clock_out",Object.assign({p_shift_id:abierto.id},pos)); if(r.error) throw r.error;
+    mensaje("Salida fichada."); await cargarTodo();
+  });
+  const invitar=async rol=>{
+    const r=await sb.rpc("create_invitation",{p_house_id:houseId,p_role:rol});
+    if(r.error) throw r.error;
+    const fila=Array.isArray(r.data)?r.data[0]:r.data;
+    const enlace=location.origin+location.pathname+"?inv="+encodeURIComponent(fila.token);
+    const texto="Hola, te invito a HomeControl Pro para la casa "+casa.name+". Abre este enlace, crea tu usuario o entra, y acepta la invitación: "+enlace;
+    $("enlaceInvitacion").innerHTML=`<div class="ok">Enlace válido hasta ${fechaHora(fila.expires_at)}.<br><a href="https://wa.me/?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">Enviar por WhatsApp</a><br><span class="gris">${esc(enlace)}</span></div>`;
+  };
+  if($("btnInvitarEmpleada")) $("btnInvitarEmpleada").onclick=()=>accion(()=>invitar("employee"));
+  if($("btnInvitarPropietario")) $("btnInvitarPropietario").onclick=()=>accion(()=>invitar("owner"));
+  $("btnTurnoManual").onclick=()=>accion(async()=>{
+    const empleadaId=esPropietario?$("manualEmpleada").value:usuario.id;
+    if(!empleadaId) throw new Error("Primero invita a una empleada a esta casa.");
+    const inicio=new Date($("manualFecha").value+"T"+$("manualInicio").value);
+    const fin=new Date($("manualFecha").value+"T"+$("manualFin").value);
+    if(fin<=inicio) fin.setDate(fin.getDate()+1);
+    const miembro=empleadas.find(x=>x.user_id===empleadaId);
+    const r=await sb.from("shifts").insert({house_id:houseId,employee_user_id:empleadaId,
+      start_at:inicio.toISOString(),end_at:fin.toISOString(),source:"manual",status:"completed",
+      hourly_rate:miembro&&miembro.hourly_rate!=null?miembro.hourly_rate:(m.hourly_rate==null?null:m.hourly_rate),
+      notes:$("manualNotas").value,created_by:usuario.id});
+    if(r.error) throw r.error; mensaje("Turno guardado."); await cargarTodo();
+  });
+  $("btnColor").onclick=()=>accion(async()=>{
+    const r=await sb.rpc("set_my_house_color",{p_house_id:houseId,p_color:$("miColor").value});
+    if(r.error) throw r.error; mensaje("Color guardado."); await cargarTodo();
+  });
+  document.querySelectorAll("[data-tarifa]").forEach(b=>b.onclick=()=>accion(async()=>{
+    const r=await sb.rpc("set_employee_rate",{p_house_id:houseId,p_employee_user_id:b.dataset.tarifa,
+      p_hourly_rate:Number($("tarifa-"+b.dataset.tarifa).value)});
+    if(r.error) throw r.error; mensaje("Tarifa guardada para turnos futuros."); await cargarTodo();
+  }));
+  const guardarLoc=async usarActual=>{
+    let datos={location_enabled:$("locActiva").checked,geofence_radius_m:Number($("locRadio").value||150)};
+    if(usarActual){
+      const pos=await posicionOpcional();
+      if(!pos.p_latitude) throw new Error("No se pudo obtener tu ubicación. Activa el permiso e inténtalo otra vez.");
+      datos=Object.assign({},datos,{latitude:pos.p_latitude,longitude:pos.p_longitude,location_enabled:true});
+    }
+    const r=await sb.from("houses").update(datos).eq("id",houseId);
+    if(r.error) throw r.error; mensaje("Ubicación de la casa guardada."); await cargarTodo();
+  };
+  if($("btnLocCasa")) $("btnLocCasa").onclick=()=>accion(()=>guardarLoc(true));
+  if($("btnLocGuardar")) $("btnLocGuardar").onclick=()=>accion(()=>guardarLoc(false));
+  document.querySelectorAll("[data-corregir]").forEach(b=>b.onclick=()=>accion(async()=>{
+    const t=turnos.find(x=>x.id===b.dataset.corregir);
+    const ini=prompt("Entrada (AAAA-MM-DD HH:MM)",new Date(t.start_at).toISOString().slice(0,16).replace("T"," "));
+    if(!ini) return;
+    const fin=prompt("Salida (AAAA-MM-DD HH:MM, vacío si sigue abierto)",t.end_at?new Date(t.end_at).toISOString().slice(0,16).replace("T"," "):"");
+    const motivo=prompt("Motivo de la corrección (obligatorio)"); if(!motivo) return;
+    const r=await sb.rpc("correct_shift",{p_shift_id:t.id,p_start_at:new Date(ini.replace(" ","T")).toISOString(),
+      p_end_at:fin?new Date(fin.replace(" ","T")).toISOString():null,p_reason:motivo});
+    if(r.error) throw r.error; mensaje("Turno corregido con rastro."); await cargarTodo();
+  }));
+  document.querySelectorAll("[data-anular]").forEach(b=>b.onclick=()=>accion(async()=>{
+    const motivo=prompt("Motivo para anular el turno (obligatorio)"); if(!motivo) return;
+    const r=await sb.rpc("void_shift",{p_shift_id:b.dataset.anular,p_reason:motivo});
+    if(r.error) throw r.error; mensaje("Turno anulado con motivo."); await cargarTodo();
+  }));
+  $("btnExportar").onclick=()=>{
+    const filas=[["Casa","Entrada","Salida","Horas","Tarifa","Importe","Origen","Notas"]]
+      .concat(turnosCasa.map(t=>[casa.name,fechaHora(t.start_at),fechaHora(t.end_at),horasTurno(t).toFixed(2),t.hourly_rate==null?"":t.hourly_rate,importeTurno(t).toFixed(2),t.source,t.notes||""]));
+    const csv="\ufeff"+filas.map(f=>f.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(";")).join("\n");
+    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+    a.download="registro-"+casa.name.replace(/[^\wáéíóúñ -]/gi,"")+".csv"; a.click(); URL.revokeObjectURL(a.href);
+  };
+  if($("btnCrearCobro")) $("btnCrearCobro").onclick=()=>accion(async()=>{
+    const empleadaId=esPropietario?$("cobroEmpleada").value:usuario.id;
+    if(!empleadaId) throw new Error("Primero invita a una empleada a esta casa.");
+    const estado=$("cobroEstado").value;
+    const r=await sb.from("payments").insert({house_id:houseId,house_name_snapshot:casa.name,
+      employee_user_id:empleadaId,period_start:$("cobroDesde").value,period_end:$("cobroHasta").value,
+      amount:Number($("cobroImporte").value),status:estado,
+      paid_at:estado==="paid"?new Date().toISOString():null,created_by:usuario.id});
+    if(r.error) throw r.error; mensaje("Cobro guardado."); await cargarTodo();
+  });
+}
+function pintarCobros(){
+  const mios=cobros.filter(c=>c.employee_user_id===usuario.id);
+  const total=mios.reduce((s,c)=>s+Number(c.amount),0);
+  const pagado=mios.filter(c=>c.status==="paid").reduce((s,c)=>s+Number(c.amount),0);
+  const porCasa={};
+  mios.forEach(c=>{const k=c.house_name_snapshot||nombreCasa(c.house_id);porCasa[k]=(porCasa[k]||0)+Number(c.amount);});
+  $("resumenCobros").innerHTML=`<p><strong>Total en todas mis casas: ${euros(total)}</strong> · Pagado: ${euros(pagado)} · Pendiente: ${euros(total-pagado)}</p>`+
+    Object.entries(porCasa).map(([k,v])=>`<div>${esc(k)}: <strong>${euros(v)}</strong></div>`).join("");
+  const estados={pending:"Pendiente",confirmed:"Confirmado",paid:"Pagado"};
+  $("listaCobros").innerHTML=`<div style="overflow:auto"><table><thead><tr><th>Casa</th><th>Periodo</th><th>Importe</th><th>Estado</th><th></th></tr></thead><tbody>${
+    cobros.map(c=>`<tr><td>${esc(c.house_name_snapshot||nombreCasa(c.house_id))}</td><td>${fecha(c.period_start)} – ${fecha(c.period_end)}</td><td>${euros(c.amount)}</td>
+    <td>${estados[c.status]||esc(c.status)}</td>
+    <td>${c.status!=="paid"?`<button data-pagado="${esc(c.id)}" class="secundario">Marcar pagado</button>`:""}</td></tr>`).join("")||"<tr><td colspan='5'>Sin cobros todavía.</td></tr>"
+  }</tbody></table></div>`;
+  document.querySelectorAll("[data-pagado]").forEach(b=>b.onclick=()=>accion(async()=>{
+    const r=await sb.from("payments").update({status:"paid",paid_at:new Date().toISOString()}).eq("id",b.dataset.pagado);
+    if(r.error) throw r.error; mensaje("Cobro marcado como pagado."); await cargarTodo();
+  }));
+}
+function cambiarVista(v){
+  ["calendario","casas","cobros"].forEach(x=>$("vista"+x[0].toUpperCase()+x.slice(1)).classList.toggle("oculto",x!==v));
+  document.querySelectorAll("[data-vista]").forEach(b=>b.classList.toggle("activa",b.dataset.vista===v));
+}
+
+$("btnRegistro").onclick=()=>{
+  modoRegistro=!modoRegistro;
+  $("camposRegistro").classList.toggle("oculto",!modoRegistro);
+  $("tituloLogin").textContent=modoRegistro?"Crear usuario nuevo":"Entrar";
+  $("btnEntrar").textContent=modoRegistro?"Crear mi usuario":"Entrar";
+  $("btnRegistro").textContent=modoRegistro?"Ya tengo usuario":"Crear usuario nuevo";
+};
+$("btnEntrar").onclick=()=>accion(async()=>{
+  if(!sb) throw new Error("Primero pega la URL y la clave pública de Supabase en el bloque CONFIG.");
+  const correo=$("correo").value.trim(), clave=$("clave").value;
+  if(modoRegistro){
+    const r=await sb.auth.signUp({email:correo,password:clave,options:{data:{full_name:$("nombre").value.trim(),phone:$("movil").value.trim()}}});
+    if(r.error) throw r.error;
+    if(!r.data.session) mensaje("Usuario creado. Confirma tu correo si te llega un mensaje y después entra.");
+    else mensaje("Usuario creado. Bienvenido a HomeControl Pro.");
+  }else{
+    const r=await sb.auth.signInWithPassword({email:correo,password:clave});
+    if(r.error) throw r.error;
+  }
+});
+$("btnSalir").onclick=()=>accion(async()=>{ await sb.auth.signOut(); mostrarLogin(); });
+document.querySelectorAll("[data-vista]").forEach(b=>b.onclick=()=>cambiarVista(b.dataset.vista));
+$("mesAnterior").onclick=()=>accion(async()=>{mesVisible.setMonth(mesVisible.getMonth()-1);await cargarTurnosYCobros();pintarTodo();});
+$("mesSiguiente").onclick=()=>accion(async()=>{mesVisible.setMonth(mesVisible.getMonth()+1);await cargarTurnosYCobros();pintarTodo();});
+$("btnCrearCasa").onclick=()=>accion(async()=>{
+  const r=await sb.rpc("create_house",{p_name:$("nuevaCasaNombre").value,p_house_type:"owner_managed",p_color:$("nuevaCasaColor").value,p_hourly_rate:null});
+  if(r.error) throw r.error; casaAbiertaId=r.data; mensaje("Casa creada. Ya puedes invitar a tu empleada por WhatsApp."); await cargarTodo(); cambiarVista("casas");
+});
+$("btnCrearGestionada").onclick=()=>accion(async()=>{
+  const tarifa=$("casaGestionadaTarifa").value;
+  const r=await sb.rpc("create_house",{p_name:$("casaGestionadaNombre").value,p_house_type:"employee_managed",p_color:$("casaGestionadaColor").value,p_hourly_rate:tarifa?Number(tarifa):null});
+  if(r.error) throw r.error; casaAbiertaId=r.data; mensaje("Casa añadida. Puedes poner tus turnos y, si quieres, invitar al propietario."); await cargarTodo(); cambiarVista("casas");
+});
+$("btnAceptarPegada").onclick=()=>accion(async()=>{
+  const token=tokenDeTexto($("tokenPegado").value);
+  const r=await sb.rpc("accept_invitation",{p_token:token,p_full_name:$("invNombre").value.trim(),p_phone:$("invMovil").value.trim()});
+  if(r.error) throw r.error;
+  sessionStorage.removeItem("hcpro_invitacion"); casaAbiertaId=r.data;
+  mensaje("Invitación aceptada. Ya estás dentro de la casa."); await cargarTodo(); cambiarVista("casas");
+});
+iniciar().catch(e=>mensaje(errorEspanol(e),"error"));
+</script>
+</body>
+</html>
