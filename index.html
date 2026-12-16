@@ -166,6 +166,26 @@ button.verde{background:var(--verde);color:#fff}
 .tarea-fila .tarea-texto{flex:1;min-width:0}
 .tarea-fila.hecha{opacity:.68}.tarea-fila.hecha .tarea-titulo{text-decoration:line-through}
 .tarea-fila .btn-borrar-tarea{flex:0 0 auto;min-height:38px;padding:6px 10px;font-size:13px}
+/* Dentro de la casa: en móvil vertical, una columna en el orden de siempre.
+   En apaisado/tablet, dos columnas: fichaje y turnos a la izquierda, tareas a la derecha. */
+.panel-turnos{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"principal" "calendario" "tareas" "peticiones" "turnos"}
+.panel-turnos .columna-izquierda,.panel-turnos .columna-derecha{display:contents}
+.panel-turnos .bloque-principal{grid-area:principal}
+.panel-turnos .bloque-calendario{grid-area:calendario}
+.panel-turnos .bloque-tareas{grid-area:tareas}
+.panel-turnos .bloque-peticiones{grid-area:peticiones}
+.panel-turnos .bloque-turnos{grid-area:turnos}
+@media(min-width:900px){
+  main,.cabecera-interior{max-width:1180px}
+  .barra-inferior{max-width:1140px}
+  .panel-turnos{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);grid-template-areas:none;column-gap:14px;align-items:start}
+  .panel-turnos .columna-izquierda,.panel-turnos .columna-derecha{display:flex;flex-direction:column;min-width:0}
+  .panel-turnos .bloque-principal,.panel-turnos .bloque-calendario,.panel-turnos .bloque-tareas,
+  .panel-turnos .bloque-peticiones,.panel-turnos .bloque-turnos{grid-area:auto}
+  .panel-turnos .mini{display:none}
+  .panel-turnos .dia{min-height:52px}
+  .panel-turnos .fichaje button{min-height:64px}
+}
 .pie{text-align:center;color:var(--gris);font-size:13px;margin-top:18px}
 @media(max-width:650px){
   main{padding:12px 10px 16px}.tarjeta{padding:14px}.dia{min-height:52px;padding:4px 2px}.mini{display:none}
@@ -1147,17 +1167,17 @@ function panelTurnosHTML(ctx){
   const pendientes=propietario?peticionesCasa.filter(x=>x.status==="pending"):[];
   const misPeticiones=!propietario?peticionesCasa.filter(x=>x.employee_user_id===usuario.id):[];
   const turnoDePeticion=x=>turnos.find(t=>t.id===x.shift_id)||turnosExtra[x.shift_id]||null;
-  let html="";
+  let principal="", bloquePeticiones="";
   if(propietario){
     const candidatas=archivada?ctx.empleadasHistorico:ctx.empleadas;
-    html+=candidatas.length
-      ? `<div class="selector-empleada"><label for="selectorEmpleada">Empleada:</label>
+    principal+=candidatas.length
+      ? `<div class="selector-empleada bloque-principal"><label for="selectorEmpleada">Empleada:</label>
          <select id="selectorEmpleada">${candidatas.map(x=>`<option value="${esc(x.user_id)}" ${x.user_id===empleadaFiltroId?"selected":""}>${esc(nombrePersona(m.house_id,x.user_id))}${x.status!=="active"?" (de baja)":""}</option>`).join("")}</select></div>`
-      : `<div class="aviso">Todavía no hay empleadas en esta casa. Invita a la primera desde la pestaña Empleadas.</div>`;
+      : `<div class="aviso bloque-principal">Todavía no hay empleadas en esta casa. Invita a la primera desde la pestaña Empleadas.</div>`;
   }
   if(!propietario&&!archivada){
     const abierto=ctx.abiertoEstaCasa;
-    html+=`<div class="tarjeta" style="margin-bottom:12px"><h3>Fichaje</h3>
+    principal+=`<div class="tarjeta bloque-principal"><h3>Fichaje</h3>
       ${ctx.abiertoOtraCasa?`<div class="aviso">Ya tienes un turno abierto en <strong>${esc(nombreCasa(ctx.abiertoOtraCasa.house_id))}</strong> desde las ${horaCorta(ctx.abiertoOtraCasa.start_at)}. Ficha la salida allí antes de entrar aquí.</div>
         <div class="acciones"><button type="button" id="btnIrCasaAbierta" class="secundario crece">Ir a ${esc(nombreCasa(ctx.abiertoOtraCasa.house_id))}</button></div>`:""}
       ${abierto?`<div class="tiempo-dentro">Dentro desde las ${horaCorta(abierto.start_at)} · <span id="tiempoDentro">0h 00m 00s</span></div>`:""}
@@ -1167,16 +1187,16 @@ function panelTurnosHTML(ctx){
       </div>
     </div>`;
   }
-  html+=`<div class="tarjeta">
+  const bloqueCalendario=`<div class="tarjeta bloque-calendario">
     <h3>Calendario de turnos${propietario&&empleadaSel?" de "+esc(nombrePersona(m.house_id,empleadaSel.user_id)):""}</h3>
     ${tarifaInfo?`<p class="gris">${tarifaInfo}</p>`:""}
     ${mesNavHTML()}
     ${estadisticasHTML(stats,"Importe confirmado del mes")}
     ${calendarioHTML(ctx.vista,diaCasa,"casa")}
   </div>`;
-  html+=recuadroTareasHTML(ctx);
+  const bloqueTareas=recuadroTareasHTML(ctx);
   if(pendientes.length){
-    html+=`<div class="tarjeta"><h3>Peticiones de corrección pendientes (${pendientes.length})</h3>
+    bloquePeticiones+=`<div class="tarjeta bloque-peticiones"><h3>Peticiones de corrección pendientes (${pendientes.length})</h3>
       ${pendientes.map(x=>{const t=turnoDePeticion(x);return `<div class="casa">
         <strong>${esc(nombrePersona(m.house_id,x.employee_user_id))}</strong>
         <div>Antes: ${t?fechaHora(t.start_at)+" – "+(t.end_at?fechaHora(t.end_at):"en curso"):"—"}</div>
@@ -1188,13 +1208,13 @@ function panelTurnosHTML(ctx){
         </div></div>`;}).join("")}</div>`;
   }
   if(misPeticiones.length){
-    html+=`<div class="tarjeta"><h3>Mis peticiones de corrección</h3>
+    bloquePeticiones+=`<div class="tarjeta bloque-peticiones"><h3>Mis peticiones de corrección</h3>
       ${misPeticiones.slice(0,10).map(x=>`<div class="casa">
         <div>${fechaHora(x.requested_start_at)} – ${x.requested_end_at?fechaHora(x.requested_end_at):"en curso"}
         <span class="etiqueta ${x.status==="pending"?"amarilla-et":x.status==="approved"?"":"roja-et"}">${x.status==="pending"?"Pendiente":x.status==="approved"?"Aprobada":"Rechazada"}</span></div>
         <div class="gris">Motivo: ${esc(x.reason||"")}</div></div>`).join("")}</div>`;
   }
-  html+=`<div class="tarjeta">
+  const bloqueTurnos=`<div class="tarjeta bloque-turnos">
     <h3>Turnos del ${esc(fechaLarga(diaCasa).toLowerCase())}</h3>
     <div class="acciones">
       ${gestiona&&!archivada?`<button type="button" id="btnAnadirTurno" class="verde crece" ${bloqueada||(propietario&&!empleadaFiltroId)?"disabled":""}>+ Añadir turno</button>`:""}
@@ -1237,7 +1257,13 @@ function panelTurnosHTML(ctx){
       <button type="button" id="btnCancelarCorreccion" class="secundario">Cancelar</button></div>
     </form>`:""}
   </div>`;
-  return html;
+  /* Apaisado/tablet: izquierda fichaje (o selector) + turnos del día con Añadir turno
+     justo debajo de los botones; derecha tareas y calendario. En móvil, display:contents
+     y las áreas dejan el orden de siempre: fichaje, calendario, tareas, peticiones, turnos. */
+  return `<div class="panel-turnos">
+    <div class="columna-izquierda">${principal}${bloqueTurnos}${bloquePeticiones}</div>
+    <div class="columna-derecha">${bloqueTareas}${bloqueCalendario}</div>
+  </div>`;
 }
 function panelEmpleadasHTML(ctx){
   const {m,casa,bloqueada}=ctx;
@@ -1285,7 +1311,7 @@ function recuadroTareasHTML(ctx){
   const hechasHoy=deHoy.filter(x=>x.status==="done").length;
   const puedeMarcar=x=>!archivada&&!bloqueada&&!propietario&&(x.assigned_user_id===usuario.id||!x.assigned_user_id);
   const titulo=propietario?"Tareas asignadas · hoy":"Tareas de hoy";
-  return `<div class="tarjeta recuadro-tareas">
+  return `<div class="tarjeta recuadro-tareas bloque-tareas">
     <div class="tareas-cab"><h3>${titulo}</h3><span class="tareas-contador">${hechasHoy}/${deHoy.length} hechas</span></div>
     ${atrasadas.length?`<p class="gris"><strong>${atrasadas.length} pendiente${atrasadas.length===1?"":"s"} de días anteriores</strong> incluida${atrasadas.length===1?"":"s"} abajo.</p>`:""}
     ${gestiona&&!archivada?`<div class="acciones"><button type="button" id="btnAnadirTarea" class="verde crece" ${bloqueada?"disabled":""}>${propietario?"+ Asignar tarea":"+ Añadir tarea"}</button></div>`:""}
