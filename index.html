@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#6c63ff">
+<meta name="theme-color" content="#073763">
 <title>HomeControl Pro</title>
-<link rel="manifest" href='data:application/manifest+json,{"name":"HomeControl Pro","short_name":"HomeControl","start_url":".","display":"standalone","background_color":"#e3ebf5","theme_color":"#6c63ff","icons":[]}'>
+<link rel="manifest" href='data:application/manifest+json,{"name":"HomeControl Pro","short_name":"HomeControl","start_url":".","display":"standalone","background_color":"#e3ebf5","theme_color":"#073763","icons":[]}'>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <style>
 :root{
-  --fondo:#e3ebf5;--fondo-grad:linear-gradient(180deg,#dbe7f4 0%,#eef3f9 55%,#e3ebf5 100%);
-  --tarjeta:#fff;--suave:#f6f9fd;--texto:#14213a;--gris:#5b6b82;--borde:#d3dfec;
-  --morado:#6c63ff;--morado-oscuro:#554ee0;--azul:#0284c7;--azul-oscuro:#0369a1;--azul-suave:#e0f2fe;
+  --fondo:#dfeef9;--fondo-grad:radial-gradient(900px 420px at 15% -80px,rgba(22,119,200,.20),transparent 60%),linear-gradient(180deg,#d7e9f7 0%,#eef6fc 52%,#e2eef8 100%);
+  --tarjeta:#fff;--suave:#f3f8fd;--texto:#10243e;--gris:#526a84;--borde:#c7dcee;
+  --principal:#0b5fa5;--principal-claro:#1683d6;--principal-oscuro:#073763;--azul:#0284c7;--azul-oscuro:#075985;--azul-suave:#e0f2fe;
   --verde:#059669;--verde-oscuro:#047857;--verde-suave:#d1fae5;
-  --ambar:#d97706;--ambar-suave:#fef3c7;--naranja:#ea7c1e;--rojo:#dc2626;--rojo-suave:#fee2e2;
-  --radio:18px;--radio-sm:12px;--sombra:0 6px 20px rgba(20,33,58,.07);--sombra-sm:0 2px 8px rgba(20,33,58,.05);--toque:46px;
+  --ambar:#d97706;--ambar-suave:#fef3c7;--rojo:#dc2626;--rojo-suave:#fee2e2;
+  --radio:20px;--radio-sm:13px;--sombra:0 10px 28px rgba(7,55,99,.11);--sombra-sm:0 4px 14px rgba(7,55,99,.09);--toque:46px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;width:100%;max-width:100vw;min-height:100dvh;background:var(--fondo-grad);color:var(--texto);
@@ -24,56 +24,62 @@ html,body{margin:0;padding:0;width:100%;max-width:100vw;min-height:100dvh;backgr
 body{overflow-x:clip;padding-top:var(--alto-cabecera,124px);padding-bottom:118px}
 button,input,select,textarea{font-family:inherit;color:var(--texto)}
 input,select,textarea{font-size:16px}
-button{cursor:pointer;border:1px solid transparent;background:var(--azul);color:#fff;min-height:var(--toque);border-radius:var(--radio-sm);
-  font-weight:700;font-size:15px;padding:10px 16px;transition:transform .08s ease,background-color .15s ease,opacity .15s ease;max-width:100%}
-button:active:not(:disabled){transform:scale(.98)}
+button{cursor:pointer;border:1px solid #084a82;background:linear-gradient(180deg,var(--principal-claro),var(--principal));color:#fff;min-height:var(--toque);border-radius:var(--radio-sm);
+  font-weight:800;font-size:15px;padding:10px 16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 14px rgba(11,95,165,.24);
+  transition:transform .08s ease,filter .15s ease,box-shadow .15s ease,opacity .15s ease;max-width:100%}
+button:active:not(:disabled){transform:translateY(1px) scale(.985);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 7px rgba(11,95,165,.20)}
 button:disabled{opacity:.45;cursor:not-allowed}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid rgba(108,99,255,.55);outline-offset:2px}
-input,select,textarea{width:100%;min-width:0;border:1px solid var(--borde);background:var(--tarjeta);border-radius:var(--radio-sm);padding:10px 12px;min-height:var(--toque)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid rgba(22,131,214,.55);outline-offset:2px}
+input,select,textarea{width:100%;min-width:0;border:1.5px solid var(--borde);background:linear-gradient(180deg,#fff,#f8fbfe);border-radius:var(--radio-sm);padding:10px 12px;min-height:var(--toque);box-shadow:inset 0 1px 3px rgba(7,55,99,.06)}
+input:focus,select:focus,textarea:focus{border-color:var(--principal-claro);box-shadow:0 0 0 3px rgba(22,131,214,.16)}
 input[type=color]{padding:4px;height:var(--toque)}
-input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--morado);vertical-align:-5px;margin-right:8px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--principal);vertical-align:-5px;margin-right:8px}
 label{display:block;font-weight:700;margin:12px 0 5px}
 label.casilla{font-weight:600;display:flex;align-items:center;gap:2px}
 a{color:var(--azul-oscuro);font-weight:700}
 @media(hover:hover) and (pointer:fine){
-  button:hover:not(:disabled){background:var(--azul-oscuro)}
-  button.secundario:hover:not(:disabled){background:#eaf1f9}
-  button.peligro:hover:not(:disabled){background:#fecaca}
-  button.verde:hover:not(:disabled){background:var(--verde-oscuro)}
-  button.naranja:hover:not(:disabled){background:#c9660f}
+  button:hover:not(:disabled){filter:brightness(1.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 7px 18px rgba(11,95,165,.30)}
+  button.secundario:hover:not(:disabled){background:linear-gradient(180deg,#fff,#e4f0fa)}
+  button.peligro:hover:not(:disabled){background:linear-gradient(180deg,#f87171,#b91c1c)}
+  button.verde:hover:not(:disabled){background:linear-gradient(180deg,#10b981,#047857)}
+  .casa:hover,.persona:hover,.turno:hover,.pago:hover{box-shadow:0 8px 22px rgba(7,55,99,.13)}
   .barra-inferior button:hover:not(:disabled){background:var(--suave)}
-  .barra-inferior button.activa:hover:not(:disabled){background:var(--morado-oscuro)}
+  .barra-inferior button.activa:hover:not(:disabled){background:var(--principal-oscuro)}
   .pestanas button:hover:not(:disabled){background:var(--suave)}
-  .pestanas button.activa:hover:not(:disabled){background:var(--morado-oscuro)}
-  .dia:hover{border-color:var(--morado)}
+  .pestanas button.activa:hover:not(:disabled){background:var(--principal-oscuro)}
+  .dia:hover{border-color:var(--principal)}
 }
 /* Cabecera siempre pegada arriba: atrás, HomeControl Pro, Calendario, Casas, Cerrar sesión */
-.cabecera{position:fixed;top:0;left:0;right:0;z-index:90;background:linear-gradient(120deg,var(--morado),#7c6cf0);color:#fff;box-shadow:0 4px 16px rgba(85,78,224,.35)}
+.cabecera{position:fixed;top:0;left:0;right:0;z-index:90;background:linear-gradient(118deg,#052c50 0%,#0b5fa5 58%,#087f6b 125%);color:#fff;border-bottom:1px solid rgba(255,255,255,.28);box-shadow:0 8px 24px rgba(5,44,80,.34)}
 .cabecera-interior{max-width:980px;margin:0 auto;padding:8px 12px 10px}
 .cabecera-fila{display:flex;align-items:center;gap:8px;min-height:48px}
-.btn-atras{flex:0 0 auto;width:44px;height:44px;min-height:44px;border-radius:50%;background:rgba(255,255,255,.22);color:#fff;font-size:22px;padding:0;line-height:1}
+.btn-atras{flex:0 0 auto;width:44px;height:44px;min-height:44px;border-radius:50%;background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.38);color:#fff;font-size:22px;padding:0;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 12px rgba(0,0,0,.18)}
 .marca{flex:1;min-width:0}
 .marca h1{margin:0;font-size:20px;font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .marca p{margin:1px 0 0;font-size:12.5px;opacity:.94;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.btn-cerrar-sesion{flex:0 0 auto;background:rgba(255,255,255,.22);color:#fff;border:1px solid rgba(255,255,255,.35);
-  min-height:42px;padding:8px 12px;border-radius:999px;font-size:13.5px;white-space:nowrap}
+.btn-cerrar-sesion{flex:0 0 auto;background:linear-gradient(180deg,#ef4444,#b91c1c);color:#fff;border:1px solid #991b1b;
+  min-height:42px;padding:8px 13px;border-radius:999px;font-size:13.5px;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 5px 14px rgba(185,28,28,.34)}
 .cabecera-nav{display:flex;gap:6px;margin-top:6px}
-.cabecera-nav button{flex:1;background:rgba(255,255,255,.20);color:#fff;border:1px solid rgba(255,255,255,.30);
-  border-radius:999px;min-height:42px;padding:8px 10px;font-size:14.5px}
-.cabecera-nav button.activa{background:#fff;color:var(--morado-oscuro);border-color:#fff;font-weight:900}
-button.enlace{background:transparent;border:none;color:var(--azul-oscuro);min-height:40px;padding:8px 6px;font-size:14px;text-decoration:underline}
-button.enlace-peligro{background:transparent;border:none;color:var(--rojo);min-height:40px;padding:8px 6px;font-size:13.5px;text-decoration:underline}
-.btn-mes-grande{width:100%;min-height:64px;font-size:18px;font-weight:900;border-radius:14px}
+.cabecera-nav button{flex:1;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.34);
+  border-radius:999px;min-height:42px;padding:8px 8px;font-size:14.5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+.cabecera-nav button.activa{background:linear-gradient(180deg,#fff,#e7f2fb);color:var(--principal-oscuro);border-color:#fff;font-weight:900;box-shadow:0 5px 14px rgba(0,0,0,.20)}
+.cabecera-nav button.sin-pendientes{opacity:.78}
+.contador-pendientes{display:inline-flex;align-items:center;justify-content:center;min-width:23px;height:23px;padding:0 6px;margin-left:5px;border-radius:999px;
+  background:linear-gradient(180deg,#fde68a,#f59e0b);color:#451a03;border:1px solid #fbbf24;font-size:12.5px;font-weight:900;vertical-align:1px;box-shadow:0 3px 9px rgba(245,158,11,.42)}
+button.enlace{background:transparent;border:none;box-shadow:none;color:var(--azul-oscuro);min-height:40px;padding:8px 6px;font-size:14px;text-decoration:underline}
+button.enlace-peligro{background:linear-gradient(180deg,#fff1f2,#fee2e2);border:1px solid #fca5a5;color:#b91c1c;min-height:42px;padding:8px 14px;font-size:13.5px;border-radius:999px;box-shadow:0 3px 10px rgba(220,38,38,.14)}
+.btn-mes-grande{width:100%;min-height:66px;font-size:18px;font-weight:900;border-radius:16px}
 .centro{text-align:center}
 main{max-width:980px;margin:0 auto;padding:14px 14px 16px;position:relative}
-.tarjeta{background:var(--tarjeta);border:1px solid var(--borde);border-radius:var(--radio);padding:16px;margin:0 0 12px;box-shadow:var(--sombra);min-width:0}
+.tarjeta{background:linear-gradient(180deg,#fff 0%,#f8fbfe 100%);border:1px solid var(--borde);border-radius:var(--radio);padding:16px;margin:0 0 12px;box-shadow:var(--sombra);min-width:0}
 .tarjeta h2{margin:0 0 8px;font-size:20px;font-weight:900;overflow-wrap:anywhere}
 .tarjeta h3{margin:16px 0 8px;font-size:16px;font-weight:800}
 .tarjeta h3:first-child{margin-top:0}
-button.secundario{background:var(--suave);border-color:var(--borde);color:var(--texto)}
-button.peligro{background:var(--rojo-suave);color:var(--rojo);border-color:#fecaca}
-button.naranja{background:var(--naranja);color:#fff}
-button.verde{background:var(--verde);color:#fff}
+button.secundario{background:linear-gradient(180deg,#fff,#eaf3fb);border-color:#b9d2e8;color:var(--principal-oscuro);box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(7,55,99,.10)}
+button.peligro{background:linear-gradient(180deg,#ef4444,#b91c1c);color:#fff;border-color:#991b1b;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 14px rgba(185,28,28,.26)}
+button.verde{background:linear-gradient(180deg,#12b981,#047857);color:#fff;border-color:#065f46;box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 6px 16px rgba(4,120,87,.28)}
+button.btn-abrir-casa{min-height:56px;font-size:16.5px;border-radius:15px;background:linear-gradient(100deg,#0b5fa5 0%,#1683d6 58%,#07956f 130%)}
+button.btn-abrir-casa::after{content:"  →";font-weight:900}
 .fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-width:0}
 .fila>*{min-width:0}
 .acciones{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
@@ -89,26 +95,26 @@ button.verde{background:var(--verde);color:#fff}
 #mensaje .toast.ok{background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46}
 #mensaje .toast.error{background:#fef2f2;border:1px solid #fecaca;color:#7f1d1d}
 #mensaje .toast span{flex:1}
-#mensaje .toast button{background:transparent;color:inherit;border:none;min-height:32px;padding:2px 8px;font-size:18px;line-height:1}
+#mensaje .toast button{background:transparent;color:inherit;border:none;box-shadow:none;min-height:32px;padding:2px 8px;font-size:18px;line-height:1}
 .punto{display:inline-block;width:10px;height:10px;border-radius:999px;vertical-align:0;margin-right:6px;background:var(--verde);flex:0 0 auto}
-.casa,.tarea,.turno,.pago,.persona{border:1px solid var(--borde);border-radius:14px;padding:12px;margin:8px 0;background:var(--suave);display:flex;flex-direction:column;gap:5px;min-width:0}
+.casa,.tarea,.turno,.pago,.persona{border:1px solid var(--borde);border-radius:16px;padding:13px;margin:9px 0;background:linear-gradient(180deg,#fff,#f2f8fd);box-shadow:var(--sombra-sm);display:flex;flex-direction:column;gap:6px;min-width:0}
 .casa h3,.persona h3{margin:0}
 .tarea.hecha{opacity:.68}.tarea.hecha .tarea-titulo{text-decoration:line-through}
 .zona-peligro{border:1px solid #fecaca;background:#fff5f4;border-radius:14px;padding:14px;margin-top:16px}
-.etiqueta{display:inline-flex;align-items:center;background:var(--verde-suave);color:#065f46;border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:800;margin:2px 4px 2px 0;white-space:nowrap}
+.etiqueta{display:inline-flex;align-items:center;background:var(--verde-suave);color:#065f46;border:1px solid rgba(6,95,70,.14);border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:800;margin:2px 4px 2px 0;white-space:nowrap}
 .etiqueta.azul-et{background:var(--azul-suave);color:#075985}
 .etiqueta.amarilla-et{background:var(--ambar-suave);color:#7c4a03}
 .etiqueta.gris-et{background:#e2e8f0;color:#334155}
 .etiqueta.roja-et{background:var(--rojo-suave);color:#991b1b}
-.selector-empleada{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;background:var(--tarjeta);border:1px solid var(--borde);border-radius:var(--radio);padding:12px 14px;margin:0 0 12px;box-shadow:var(--sombra-sm)}
+.selector-empleada{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;background:linear-gradient(180deg,#fff,#f3f8fd);border:1px solid var(--borde);border-radius:var(--radio);padding:12px 14px;margin:0 0 12px;box-shadow:var(--sombra-sm)}
 .selector-empleada label{margin:0;color:var(--gris);font-weight:800}
 .cal-cab,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .cal-cab{margin-bottom:6px;text-align:center;font-size:12px;font-weight:800;color:var(--gris)}
 .dia{min-height:56px;border:1.5px solid var(--borde);border-radius:10px;background:var(--tarjeta);padding:5px 3px;display:flex;flex-direction:column;
-  align-items:center;justify-content:space-between;text-align:center;position:relative;overflow:hidden;font-size:13px;color:var(--texto);font-weight:600}
+  align-items:center;justify-content:space-between;text-align:center;position:relative;overflow:hidden;font-size:13px;color:var(--texto);font-weight:600;box-shadow:0 2px 7px rgba(7,55,99,.06)}
 .dia.fuera{opacity:.38}
-.dia.hoy{outline:2.5px solid var(--texto);outline-offset:-2.5px}
-.dia.elegido{border-color:var(--morado);box-shadow:inset 0 0 0 2px var(--morado)}
+.dia.hoy{outline:2.5px solid var(--principal-oscuro);outline-offset:-2.5px}
+.dia.elegido{border-color:var(--principal);box-shadow:inset 0 0 0 2px var(--principal)}
 .dia.estado-confirmado{background:#ecfdf5;border-color:#6ee7b7}
 .dia.estado-pendiente{background:#fffbeb;border-color:#fcd34d}
 .dia.estado-curso{background:#eff6ff;border-color:#7dd3fc}
@@ -118,36 +124,36 @@ button.verde{background:var(--verde);color:#fff}
 .segmentos span{flex:1;min-width:3px}
 .mini{font-size:10px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font-weight:600}
 .estadisticas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
-.estadistica{border:1px solid var(--borde);background:var(--suave);border-radius:12px;padding:10px;min-width:0}
+.estadistica{border:1px solid var(--borde);background:linear-gradient(180deg,#fff,#eaf4fc);border-radius:14px;padding:11px;min-width:0;box-shadow:var(--sombra-sm)}
 .estadistica .rotulo{font-size:11.5px;color:var(--gris);font-weight:600}
-.estadistica .valor{font-size:17px;font-weight:900;margin-top:2px;overflow-wrap:anywhere}
+.estadistica .valor{font-size:17px;font-weight:900;margin-top:2px;overflow-wrap:anywhere;color:var(--principal-oscuro)}
 .pestanas{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
-.pestanas button{flex:1 1 auto;background:var(--tarjeta);color:var(--texto);border:1px solid var(--borde);border-radius:999px;padding:9px 14px}
-.pestanas button.activa{background:var(--morado);color:#fff;border-color:var(--morado-oscuro);font-weight:900}
-.cabecera-casa{border-left:6px solid var(--morado)}
+.pestanas button{flex:1 1 auto;background:linear-gradient(180deg,#fff,#eaf3fb);color:var(--principal-oscuro);border:1px solid #b9d2e8;border-radius:999px;padding:9px 14px;box-shadow:var(--sombra-sm)}
+.pestanas button.activa{background:linear-gradient(180deg,var(--principal-claro),var(--principal-oscuro));color:#fff;border-color:var(--principal-oscuro);font-weight:900}
+.cabecera-casa{border-left:6px solid var(--principal)}
 .cabecera-casa h2{margin-top:10px}
 .btn-volver{min-height:42px;padding:8px 14px}
 .fichaje{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 4px}
 .fichaje button{min-height:60px;border-radius:14px;font-size:15px;font-weight:900;letter-spacing:.02em;width:100%;padding:10px 6px}
-#btnFicharEntrada.estado-fuera{background:var(--verde);color:#fff}
+#btnFicharEntrada.estado-fuera{background:linear-gradient(180deg,#12b981,#047857);color:#fff;border-color:#065f46;box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 7px 18px rgba(4,120,87,.30)}
 #btnFicharEntrada.estado-dentro{background:var(--ambar-suave);color:#7c4a03;border:2px solid var(--ambar);opacity:1}
 #btnFicharSalida.estado-fuera{background:#e2e8f0;color:#334155}
-#btnFicharSalida.estado-dentro{background:#f59e0b;color:#fff;opacity:1}
+#btnFicharSalida.estado-dentro{background:linear-gradient(180deg,#fbbf24,#d97706);color:#fff;border-color:#b45309;opacity:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 7px 18px rgba(217,119,6,.30)}
 @keyframes parpadeo{0%,100%{background-color:#fef3c7;box-shadow:0 0 0 3px rgba(245,158,11,.42),0 0 16px rgba(245,158,11,.55)}50%{background-color:#fde68a;box-shadow:0 0 0 5px rgba(245,158,11,.52),0 0 22px rgba(245,158,11,.85)}}
 .parpadea{animation:parpadeo 1.1s ease-in-out infinite}
 .tiempo-dentro{text-align:center;font-size:17px;font-weight:800;margin:8px 0 2px;font-variant-numeric:tabular-nums}
 .barra-inferior{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);width:calc(100% - 24px);max-width:960px;
-  background:var(--tarjeta);border:1px solid var(--borde);border-radius:18px;padding:6px;box-shadow:0 10px 28px rgba(20,33,58,.16);
+  background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border:1px solid var(--borde);border-radius:19px;padding:6px;box-shadow:0 14px 34px rgba(7,55,99,.22);
   display:grid;gap:6px;z-index:80}
-.barra-inferior button{min-height:50px;border-radius:12px;font-size:12.5px;font-weight:800;color:var(--texto);background:transparent;border:1px solid transparent;padding:4px 2px;line-height:1.15;overflow:hidden;text-overflow:ellipsis}
-.barra-inferior button.activa{background:var(--morado);color:#fff;border-color:var(--morado-oscuro);font-weight:900}
+.barra-inferior button{box-shadow:none;min-height:50px;border-radius:12px;font-size:12.5px;font-weight:800;color:var(--texto);background:transparent;border:1px solid transparent;padding:4px 2px;line-height:1.15;overflow:hidden;text-overflow:ellipsis}
+.barra-inferior button.activa{background:linear-gradient(180deg,var(--principal-claro),var(--principal-oscuro));color:#fff;border-color:var(--principal-oscuro);font-weight:900;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px rgba(11,95,165,.30)}
 .rueda-par{display:flex;gap:14px;align-items:flex-start}
 .rueda-caja{flex:1;text-align:center;min-width:0}
 .rueda{height:120px;overflow-y:auto;scroll-snap-type:y mandatory;border:1px solid var(--borde);border-radius:12px;background:var(--tarjeta);padding:40px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .rueda::-webkit-scrollbar{display:none}
 .rueda-item{height:40px;line-height:40px;scroll-snap-align:center;font-size:20px;color:var(--gris);cursor:pointer}
-.rueda-item.elegido{font-weight:800;color:var(--morado-oscuro);background:#ecebff;border-top:2px solid var(--morado);border-bottom:2px solid var(--morado)}
-.rueda-elegida{font-size:22px;font-weight:800;color:var(--morado-oscuro);text-align:center;margin:6px 0;font-variant-numeric:tabular-nums}
+.rueda-item.elegido{font-weight:800;color:var(--principal-oscuro);background:#e0f2fe;border-top:2px solid var(--principal);border-bottom:2px solid var(--principal)}
+.rueda-elegida{font-size:22px;font-weight:800;color:var(--principal-oscuro);text-align:center;margin:6px 0;font-variant-numeric:tabular-nums}
 .formulario{border:1px solid var(--borde);border-radius:14px;padding:14px;margin:12px 0;background:var(--suave)}
 .formulario h3{margin-top:0}
 .tarifa-fila{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
@@ -186,13 +192,22 @@ button.verde{background:var(--verde);color:#fff}
   .panel-turnos .dia{min-height:52px}
   .panel-turnos .fichaje button{min-height:64px}
 }
+.pendientes-resumen{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 2px}
+.pendientes-resumen .etiqueta{font-size:12.5px;padding:5px 11px}
+.pendiente-item{border-left:6px solid #f59e0b}
+.pendiente-item .pendiente-casa{font-size:13px;color:var(--principal-oscuro);font-weight:900}
+.pendientes-vacio{text-align:center;padding:26px 16px}
+.pendientes-vacio .vacio-icono{display:inline-flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:50%;
+  background:linear-gradient(180deg,#12b981,#047857);color:#fff;font-size:30px;font-weight:900;box-shadow:0 8px 20px rgba(4,120,87,.30);margin-bottom:10px}
+button.btn-salida-pendiente{background:linear-gradient(180deg,#fbbf24,#d97706);border-color:#b45309;color:#fff}
 .pie{text-align:center;color:var(--gris);font-size:13px;margin-top:18px}
 @media(max-width:650px){
   main{padding:12px 10px 16px}.tarjeta{padding:14px}.dia{min-height:52px;padding:4px 2px}.mini{display:none}
   .marca h1{font-size:19px}.fichaje{gap:10px}.barra-inferior button{font-size:11.5px}
   .estadistica .valor{font-size:16px}
 }
-@media(max-width:390px){.selector-empleada{gap:8px;padding:10px}.marca h1{font-size:17px}.btn-cerrar-sesion{font-size:12.5px;padding:8px 9px}}
+@media(max-width:360px){.cabecera-nav{gap:4px}.cabecera-nav button{font-size:12px;padding:8px 3px}.contador-pendientes{min-width:20px;height:20px;font-size:11.5px}}
+@media(max-width:390px){.selector-empleada{gap:8px;padding:10px}.marca h1{font-size:17px}.btn-cerrar-sesion{font-size:12.5px;padding:8px 9px}.cabecera-nav button{font-size:13px;padding:8px 4px}.contador-pendientes{min-width:21px;height:21px;margin-left:3px;padding:0 5px}}
 </style>
 </head>
 <body>
@@ -206,6 +221,7 @@ button.verde{background:var(--verde);color:#fff}
     <nav class="cabecera-nav oculto" id="cabeceraNav" aria-label="Secciones">
       <button data-vista="calendario">Calendario</button>
       <button data-vista="casas">Casas</button>
+      <button data-vista="pendientes" id="btnPendientesCabecera">Pendientes<span id="contadorPendientes" class="contador-pendientes oculto">0</span></button>
     </nav>
   </div>
 </header>
@@ -241,6 +257,7 @@ button.verde{background:var(--verde);color:#fff}
   <div id="invitacionPendiente"></div>
   <section id="vistaCalendario" class="tarjeta oculto"></section>
   <section id="vistaCasas" class="oculto"></section>
+  <section id="vistaPendientes" class="oculto"></section>
   <section id="vistaPerfil" class="tarjeta oculto"></section>
   <section id="vistaCasa" class="oculto"></section>
 </section>
@@ -294,7 +311,7 @@ function parseImporte(v){
 /* ---------- Estado ---------- */
 let sb=null, usuario=null, perfil=null, usuarioCargadoId=null, recuperandoClave=false;
 let membresias=[], membresiasArchivadas=[], miembrosPorCasa={}, turnos=[], turnosArchivados=[], turnosExtra={};
-let turnoAbiertoPropio=null, pagos=[], peticiones=[], tareas=[], invitaciones=[];
+let turnoAbiertoPropio=null, pagos=[], peticiones=[], tareas=[], invitaciones=[], turnosPendientes=[];
 let vistaActual="calendario", vistaAnterior="calendario", casaAbiertaId=null, pestanaCasa="turnos";
 let empleadaFiltroId=null, modoRegistro=false, formularioCasa=null, formularioManual=false, formularioPago=false, formularioTarea=false;
 let correccion=null, enlaceRecienCreado=null, temporizadorDentro=null, temporizadorMensaje=null;
@@ -487,6 +504,21 @@ async function cargarDatos(){
   pagos=await cargarPagosCompletos();
   const pr=await sb.from("shift_correction_requests").select("*").order("created_at",{ascending:false}).limit(300);
   peticiones=pr.error?[]:(pr.data||[]);
+  /* Pendientes de corrección aparte, para que el contador de la cabecera no
+     dependa del límite del histórico reciente. */
+  const prPend=await sb.from("shift_correction_requests").select("*").eq("status","pending")
+    .order("created_at",{ascending:true}).limit(500);
+  if(!prPend.error&&prPend.data){
+    const porId=new Map(peticiones.map(x=>[x.id,x]));
+    prPend.data.forEach(x=>porId.set(x.id,x));
+    peticiones=[...porId.values()].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  }
+  /* Turnos abiertos o pendientes en cualquier casa visible, sin límite de mes. */
+  let tp=await sb.from("shifts").select("*").is("deleted_at",null)
+    .or("end_at.is.null,status.eq.pending").order("start_at",{ascending:true}).limit(200);
+  if(tp.error) tp=await sb.from("shifts").select("*").is("deleted_at",null).is("end_at",null)
+    .order("start_at",{ascending:true}).limit(200);
+  turnosPendientes=tp.error?[]:(tp.data||[]);
   const ta=await sb.from("tasks").select("*").is("deleted_at",null)
     .order("due_date",{nullsFirst:false}).order("created_at",{ascending:false}).limit(500);
   tareas=ta.error?[]:(ta.data||[]);
@@ -532,7 +564,7 @@ function nombreCasa(id){
   const p=pagos.find(x=>x.house_id===id);
   return (p&&p.house_name_snapshot)||"Casa";
 }
-function colorCasa(id){ const m=casaDe(id); return m?m.color:"#6c63ff"; }
+function colorCasa(id){ const m=casaDe(id); return m?m.color:"#0b5fa5"; }
 function miembrosCasa(houseId){ return miembrosPorCasa[houseId]||[]; }
 function miembrosActivos(houseId){ return miembrosCasa(houseId).filter(x=>x.status==="active"); }
 function nombrePersona(houseId,userId){
@@ -617,7 +649,17 @@ function pintarCabecera(){
   $("subtituloCabecera").textContent=abierta
     ? abierta.houses.name+" · "+(esPropietario(abierta)?"propietario":"empleada")
     : vistaActual==="perfil" ? "Mi perfil"
+    : vistaActual==="pendientes" ? "Pendientes por confirmar"
     : "Turnos, fichajes y cobros de casa, sin líos.";
+  const totalPendientes=dentro?listaPendientes().total:0;
+  const contador=$("contadorPendientes"), btnPendientes=$("btnPendientesCabecera");
+  if(contador){ contador.textContent=totalPendientes; contador.classList.toggle("oculto",!totalPendientes); }
+  if(btnPendientes){
+    btnPendientes.classList.toggle("sin-pendientes",!totalPendientes);
+    btnPendientes.setAttribute("aria-label",totalPendientes
+      ? "Pendientes por confirmar: "+totalPendientes
+      : "Pendientes por confirmar: ninguno");
+  }
   requestAnimationFrame(ajustarAltoCabecera);
 }
 function pintarTodo(){
@@ -625,6 +667,7 @@ function pintarTodo(){
   pintarInvitacionPendiente();
   pintarCalendarioGeneral();
   pintarCasas();
+  pintarPendientes();
   pintarPerfil();
   if(casaAbiertaId&&casaDe(casaAbiertaId)) pintarDetalleCasa(casaAbiertaId);
   aplicarVista();
@@ -637,6 +680,7 @@ function aplicarVista(){
   });
   $("vistaCalendario").classList.toggle("oculto",vistaActual!=="calendario");
   $("vistaCasas").classList.toggle("oculto",vistaActual!=="casas");
+  $("vistaPendientes").classList.toggle("oculto",vistaActual!=="pendientes");
   $("vistaPerfil").classList.toggle("oculto",vistaActual!=="perfil");
   $("vistaCasa").classList.toggle("oculto",!enCasa);
   pintarCabecera();
@@ -769,7 +813,7 @@ function pintarInvitacionPendiente(){
   const token=invitacionGuardada();
   if(!token||!usuario){ caja.innerHTML=""; return; }
   const tieneNombre=!!(perfil&&perfil.full_name&&perfil.full_name.trim());
-  caja.innerHTML=`<div class="tarjeta" style="border-left:6px solid var(--morado)">
+  caja.innerHTML=`<div class="tarjeta" style="border-left:6px solid var(--principal)">
     <h2>Tienes una invitación</h2>
     ${tieneNombre
       ? `<p>Entrarás como <strong>${esc(perfil.full_name)}</strong>${perfil.phone?" · "+esc(perfil.phone):""}.</p>
@@ -813,7 +857,7 @@ function tarjetaCasaHTML(m){
     ${!esPropietario(m)?(tarifa?` · Tu tarifa: <strong>${euros(tarifa)}/h</strong>`:` · <strong>Falta tu tarifa</strong>`):""}
     ${esPropietario(m)&&Number(casa.default_hourly_rate)>0?` · Tarifa inicial: ${euros(casa.default_hourly_rate)}/h`:""}</div>
     <div class="gris">${esc(sub.texto)}</div>
-    <div class="acciones"><button type="button" data-abrir-casa="${esc(m.house_id)}" class="crece">Abrir casa</button></div>
+    <div class="acciones"><button type="button" data-abrir-casa="${esc(m.house_id)}" class="crece btn-abrir-casa">Abrir casa</button></div>
     ${soloColor?`<div class="tarifa-fila"><label for="color-${esc(m.house_id)}" style="margin:0">Mi color</label>
       <input id="color-${esc(m.house_id)}" type="color" value="${esc(m.color)}" style="flex:0 0 64px">
       <button type="button" data-guardar-color="${esc(m.house_id)}" class="secundario">Guardar color</button></div>`:""}
@@ -853,7 +897,7 @@ function pintarCasas(){
       <label for="casaGestionadaNombre">Nombre de la casa</label><input id="casaGestionadaNombre" placeholder="Ej.: Casa de Carmen">
       <label for="casaGestionadaTarifa">Mi tarifa por hora (€, opcional)</label>
       <input id="casaGestionadaTarifa" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej.: 12">
-      <label for="casaGestionadaColor">Color en mi calendario</label><input id="casaGestionadaColor" type="color" value="#db2777">
+      <label for="casaGestionadaColor">Color en mi calendario</label><input id="casaGestionadaColor" type="color" value="#059669">
       <div class="acciones"><button type="submit" class="verde crece">Añadir casa</button>
       <button type="button" data-cerrar-form-casa class="secundario">Cancelar</button></div>
     </form>`:""}
@@ -943,6 +987,180 @@ function pintarCasas(){
       mensaje("Invitación aceptada. Ya estás dentro de la casa.");
     },e.submitter);
   };
+}
+
+
+/* ---------- Pendientes por confirmar: acceso directo en la cabecera ---------- */
+/* Solo cosas que ya existen: peticiones de corrección, cobros/pagos por
+   confirmar o registrar, y turnos abiertos o pendientes. Sin funciones nuevas. */
+function listaPendientes(){
+  if(!usuario) return {correcciones:[],pagos:[],turnos:[],total:0};
+  const activas=new Map(membresias.map(m=>[m.house_id,m]));
+  const bloqueadaDe=m=>estadoSuscripcion(m.houses).bloqueada;
+  const correcciones=peticiones
+    .filter(x=>x.status==="pending"&&activas.has(x.house_id))
+    .map(x=>({x,m:activas.get(x.house_id)}))
+    .filter(({x,m})=>esPropietario(m)||x.employee_user_id===usuario.id)
+    .map(o=>({...o,accionable:esPropietario(o.m),bloqueada:bloqueadaDe(o.m)}))
+    .sort((a,b)=>new Date(a.x.created_at)-new Date(b.x.created_at));
+  const pagosPendientes=pagos
+    .filter(p=>activas.has(p.house_id))
+    .map(p=>({p,m:activas.get(p.house_id)}))
+    .filter(({p,m})=>{
+      const propietario=esPropietario(m), esMio=p.employee_user_id===usuario.id;
+      if(pagoPendienteConfirmacion(p)) return esMio||propietario;
+      return p.status!=="paid"&&(propietario||esMio);
+    })
+    .map(o=>({...o,propietario:esPropietario(o.m),bloqueada:bloqueadaDe(o.m),
+      accionable:pagoPendienteConfirmacion(o.p)
+        ? !esPropietario(o.m)&&o.p.employee_user_id===usuario.id
+        : true}))
+    .sort((a,b)=>String(a.p.period_start).localeCompare(String(b.p.period_start)));
+  const turnosPend=turnosPendientes
+    .filter(t=>activas.has(t.house_id)&&!t.deleted_at)
+    .map(t=>({t,m:activas.get(t.house_id)}))
+    .filter(({t,m})=>esPropietario(m)||t.employee_user_id===usuario.id)
+    .map(o=>({...o,propietario:esPropietario(o.m),bloqueada:bloqueadaDe(o.m),
+      propio:o.t.employee_user_id===usuario.id}))
+    .sort((a,b)=>new Date(a.t.start_at)-new Date(b.t.start_at));
+  return {correcciones,pagos:pagosPendientes,turnos:turnosPend,
+    total:correcciones.length+pagosPendientes.length+turnosPend.length};
+}
+async function revisarPeticion(id,aprobar){
+  const x=peticiones.find(y=>y.id===id);
+  const t=x?(turnos.find(y=>y.id===x.shift_id)||turnosExtra[x.shift_id]):null;
+  const antes=t?fechaHora(t.start_at)+" – "+(t.end_at?fechaHora(t.end_at):"en curso"):"—";
+  const despues=x?fechaHora(x.requested_start_at)+" – "+(x.requested_end_at?fechaHora(x.requested_end_at):"en curso"):"—";
+  if(aprobar&&!confirm("¿Aprobar la corrección?\n\nAntes: "+antes+"\nDespués: "+despues)) return;
+  if(!aprobar&&!confirm("¿Rechazar esta petición de corrección? El turno se queda como está.")) return;
+  rpcError(await sb.rpc("review_shift_correction",{p_request_id:id,p_approve:aprobar}));
+  await refrescar(aprobar
+    ? "Petición aprobada. El turno queda: "+despues+"."
+    : "Petición rechazada. El turno no ha cambiado.");
+}
+async function confirmarPago(id,importe){
+  if(!confirm("¿Confirmas que has cobrado "+euros(Number(importe||0))+"?")) return;
+  rpcError(await sb.rpc("confirm_payment",{p_payment_id:id}));
+  await refrescar("Cobro confirmado. Queda cerrado para los dos.");
+}
+async function marcarPago(id,pagado,propietario){
+  rpcError(await sb.rpc("mark_payment_paid",{p_payment_id:id,p_paid:pagado}));
+  await refrescar(pagado
+    ? (propietario?"Pago registrado. Pendiente de confirmación de la empleada.":"Cobro registrado por ti.")
+    : "Marcado como pendiente.");
+}
+async function ficharSalidaTurno(id){
+  if(!confirm("¿De verdad vas a salir?")) return;
+  rpcError(await sb.rpc("clock_out",{p_shift_id:id,p_latitude:null,p_longitude:null,p_accuracy_m:null}));
+  await refrescar("Salida fichada.");
+}
+async function abrirCasaDesdePendientes(houseId,panel,fecha,empleadaId){
+  if(fecha){
+    const f=parseFechaLocal(fecha);
+    if(f&&(f.getFullYear()!==mesVisible.getFullYear()||f.getMonth()!==mesVisible.getMonth())){
+      mesVisible=new Date(f.getFullYear(),f.getMonth(),1,12);
+      await cargarDatos();
+    }
+    diaCasa=fecha; diaGeneral=fecha;
+  }
+  abrirCasa(houseId);
+  if(empleadaId) empleadaFiltroId=empleadaId;
+  if(panel) pestanaCasa=panel;
+  pintarDetalleCasa(houseId);
+  aplicarVista();
+  window.scrollTo({top:0});
+}
+function pintarPendientes(){
+  const caja=$("vistaPendientes"); if(!caja) return;
+  const lista=listaPendientes();
+  const chip=(n,texto)=>n?`<span class="etiqueta amarilla-et">${n} ${texto}</span>`:"";
+  let html=`<div class="tarjeta">
+    <h2>Pendientes por confirmar</h2>
+    ${lista.total
+      ? `<p class="gris">Todo lo que espera tu confirmación o tu acción, de todas tus casas, en un solo sitio.</p>
+         <div class="pendientes-resumen">
+           ${chip(lista.correcciones.length,lista.correcciones.length===1?"petición de corrección":"peticiones de corrección")}
+           ${chip(lista.pagos.length,lista.pagos.length===1?"cobro o pago":"cobros y pagos")}
+           ${chip(lista.turnos.length,lista.turnos.length===1?"turno abierto o pendiente":"turnos abiertos o pendientes")}
+         </div>`
+      : `<div class="pendientes-vacio"><div class="vacio-icono">✓</div>
+           <h3>Todo confirmado</h3>
+           <p class="gris">No tienes turnos, cobros ni peticiones de corrección pendientes.</p></div>`}
+  </div>`;
+  if(lista.correcciones.length){
+    html+=`<div class="tarjeta"><h3>Peticiones de corrección</h3>${lista.correcciones.map(({x,m,accionable,bloqueada})=>{
+      const t=turnos.find(y=>y.id===x.shift_id)||turnosExtra[x.shift_id]||null;
+      return `<div class="casa pendiente-item">
+        <div class="pendiente-casa"><span class="punto" style="background:${esc(m.color)}"></span>${esc(m.houses.name)}</div>
+        <div><strong>${esc(nombrePersona(m.house_id,x.employee_user_id))}</strong>
+        <span class="etiqueta amarilla-et">${accionable?"Pendiente de tu aprobación":"Esperando al propietario"}</span>
+        ${bloqueada?`<span class="etiqueta roja-et">Suscripción bloqueada</span>`:""}</div>
+        <div>Antes: ${t?fechaHora(t.start_at)+" – "+(t.end_at?fechaHora(t.end_at):"en curso"):"—"}</div>
+        <div>Después: ${fechaHora(x.requested_start_at)} – ${x.requested_end_at?fechaHora(x.requested_end_at):"en curso"}</div>
+        <div class="gris">Motivo: ${esc(x.reason||"")}</div>
+        <div class="acciones">
+          ${accionable
+            ? `<button type="button" data-pend-aprobar="${esc(x.id)}" class="verde crece" ${bloqueada?"disabled":""}>Aprobar</button>
+               <button type="button" data-pend-rechazar="${esc(x.id)}" class="peligro" ${bloqueada?"disabled":""}>Rechazar</button>`
+            : `<button type="button" data-pend-abrir="${esc(m.house_id)}" data-pend-panel="turnos" data-pend-fecha="${esc(fechaISO(new Date(x.requested_start_at)))}" class="secundario crece">Abrir casa</button>`}
+        </div></div>`;
+    }).join("")}</div>`;
+  }
+  if(lista.pagos.length){
+    html+=`<div class="tarjeta"><h3>Cobros y pagos</h3>${lista.pagos.map(({p,m,propietario,accionable,bloqueada})=>{
+      const porConfirmar=pagoPendienteConfirmacion(p);
+      return `<div class="pago pendiente-item">
+        <div class="pendiente-casa"><span class="punto" style="background:${esc(m.color)}"></span>${esc(m.houses.name)}</div>
+        <div>${propietario?`<strong>${esc(nombrePersona(m.house_id,p.employee_user_id))}</strong> · `:""}
+        <strong>${euros(p.amount)}</strong>
+        <span class="etiqueta amarilla-et">${esc(estadoPagoTexto(p,propietario))}</span>
+        ${bloqueada?`<span class="etiqueta roja-et">Suscripción bloqueada</span>`:""}</div>
+        <div class="gris">${detallePagoTexto(p,propietario)}</div>
+        <div class="acciones">
+          ${accionable&&porConfirmar
+            ? `<button type="button" data-pend-confirmar-pago="${esc(p.id)}" data-importe="${esc(p.amount)}" class="verde crece" ${bloqueada?"disabled":""}>Sí, cobrado</button>`
+            : accionable
+              ? `<button type="button" data-pend-marcar-pago="${esc(p.id)}" data-propietario="${propietario?"1":"0"}" class="verde crece" ${bloqueada?"disabled":""}>${propietario?"Marcar pagado":"Marcar cobrado"}</button>`
+              : `<button type="button" data-pend-abrir="${esc(m.house_id)}" data-pend-panel="mespago" data-pend-empleada="${esc(p.employee_user_id)}" class="secundario crece">Abrir casa</button>`}
+        </div></div>`;
+    }).join("")}</div>`;
+  }
+  if(lista.turnos.length){
+    html+=`<div class="tarjeta"><h3>Turnos abiertos o pendientes</h3>${lista.turnos.map(({t,m,propietario,propio,bloqueada})=>{
+      const abierto=!t.end_at;
+      return `<div class="turno pendiente-item">
+        <div class="pendiente-casa"><span class="punto" style="background:${esc(m.color)}"></span>${esc(m.houses.name)}</div>
+        <div><strong>${esc(fechaLarga(fechaISO(new Date(t.start_at))))} · ${horaCorta(t.start_at)} – ${abierto?"en curso":horaCorta(t.end_at)}</strong>
+        <span class="etiqueta ${abierto?"azul-et":"amarilla-et"}">${abierto?"En curso":"Pendiente"}</span>
+        ${t.source==="manual"?`<span class="etiqueta amarilla-et">Manual</span>`:`<span class="etiqueta gris-et">Fichaje</span>`}
+        ${bloqueada?`<span class="etiqueta roja-et">Suscripción bloqueada</span>`:""}</div>
+        <div class="gris">${propietario?esc(nombrePersona(m.house_id,t.employee_user_id))+" · ":""}Duración: <strong>${abierto?"en curso":duracionTexto(horasTurno(t))}</strong>
+        · Tarifa: ${Number(t.hourly_rate)>0?euros(t.hourly_rate)+"/h":"falta tarifa"}
+        · Importe: <strong>${sinTarifa(t)?"Falta tarifa":abierto?"en curso":euros(importeTurno(t))}</strong></div>
+        <div class="acciones">
+          ${abierto&&propio
+            ? `<button type="button" data-pend-salida="${esc(t.id)}" class="btn-salida-pendiente crece" ${bloqueada?"disabled":""}>Fichar salida</button>`
+            : `<button type="button" data-pend-abrir="${esc(m.house_id)}" data-pend-panel="turnos" data-pend-fecha="${esc(fechaISO(new Date(t.start_at)))}" data-pend-empleada="${esc(t.employee_user_id)}" class="secundario crece">Abrir casa</button>`}
+        </div></div>`;
+    }).join("")}</div>`;
+  }
+  caja.innerHTML=html;
+  caja.querySelectorAll("[data-pend-aprobar]").forEach(b=>b.onclick=e=>
+    accion("pend-aprobar-"+b.dataset.pendAprobar,()=>revisarPeticion(b.dataset.pendAprobar,true),e.currentTarget));
+  caja.querySelectorAll("[data-pend-rechazar]").forEach(b=>b.onclick=e=>
+    accion("pend-rechazar-"+b.dataset.pendRechazar,()=>revisarPeticion(b.dataset.pendRechazar,false),e.currentTarget));
+  caja.querySelectorAll("[data-pend-confirmar-pago]").forEach(b=>b.onclick=e=>
+    accion("pend-confirmar-pago-"+b.dataset.pendConfirmarPago,
+      ()=>confirmarPago(b.dataset.pendConfirmarPago,b.dataset.importe),e.currentTarget));
+  caja.querySelectorAll("[data-pend-marcar-pago]").forEach(b=>b.onclick=e=>
+    accion("pend-marcar-pago-"+b.dataset.pendMarcarPago,
+      ()=>marcarPago(b.dataset.pendMarcarPago,true,b.dataset.propietario==="1"),e.currentTarget));
+  caja.querySelectorAll("[data-pend-salida]").forEach(b=>b.onclick=e=>
+    accion("pend-salida-"+b.dataset.pendSalida,()=>ficharSalidaTurno(b.dataset.pendSalida),e.currentTarget));
+  caja.querySelectorAll("[data-pend-abrir]").forEach(b=>b.onclick=e=>
+    accion("pend-abrir-"+b.dataset.pendAbrir,
+      ()=>abrirCasaDesdePendientes(b.dataset.pendAbrir,b.dataset.pendPanel||"turnos",
+        b.dataset.pendFecha||"",b.dataset.pendEmpleada||""),e.currentTarget));
 }
 
 /* ---------- Pagos: solo dentro de cada casa ---------- */
@@ -1148,7 +1366,7 @@ function exportarRegistroPDF(ctx){
         body:filas.length?filas:[["Sin turnos este mes","","","","","","",""]],
         foot:[["","","","Total",duracionTexto(totalHoras),"",euros(totalImporte),delMes.length+" turnos"]],
         styles:{font:"helvetica",fontSize:9,cellPadding:2.2},
-        headStyles:{fillColor:[108,99,255],textColor:255,fontStyle:"bold"},
+        headStyles:{fillColor:[7,55,99],textColor:255,fontStyle:"bold"},
         footStyles:{fillColor:[227,235,245],textColor:[20,33,58],fontStyle:"bold"},
         alternateRowStyles:{fillColor:[246,249,253]}
       });
@@ -1166,7 +1384,7 @@ function exportarRegistroPDF(ctx){
     if(!w){ mensaje("No se pudo generar el PDF. Permite las ventanas emergentes y vuelve a intentarlo.","error"); return; }
     w.document.write("<!DOCTYPE html><html lang='es'><head><meta charset='utf-8'><title>"+esc(nombreArchivo)+"</title>"
       +"<style>body{font-family:Arial,sans-serif;color:#14213a}table{width:100%;border-collapse:collapse;font-size:12px}"
-      +"th,td{border:1px solid #d3dfec;padding:6px;text-align:left}th{background:#6c63ff;color:#fff}tfoot{font-weight:bold;background:#e3ebf5}</style></head><body>"
+      +"th,td{border:1px solid #d3dfec;padding:6px;text-align:left}th{background:#0b5fa5;color:#fff}tfoot{font-weight:bold;background:#e3ebf5}</style></head><body>"
       +"<h1>Registro de jornada</h1><h2>"+esc(ctx.casa.name)+" · "+esc(mesTexto)+"</h2>"
       +"<p>Empleada: "+esc(empleada)+"<br>Generado el "+esc(fechaHora(new Date().toISOString()))+" con HomeControl Pro. Conservar 4 años.</p>"
       +"<table><thead><tr><th>Fecha</th><th>Empleada</th><th>Entrada</th><th>Salida</th><th>Horas</th><th>Tarifa</th><th>Importe</th><th>Estado</th></tr></thead><tbody>"
@@ -1306,7 +1524,7 @@ function panelEmpleadasHTML(ctx){
           <button type="button" data-modificar-tarifa="${esc(x.user_id)}" ${bloqueada?"disabled":""}>Modificar tarifa</button>
         </div>
         <div class="acciones">
-          <button type="button" data-baja-empleada="${esc(x.user_id)}" data-nombre="${esc(nombrePersona(m.house_id,x.user_id))}" class="naranja crece" ${bloqueada?"disabled":""}>Dar de baja</button>
+          <button type="button" data-baja-empleada="${esc(x.user_id)}" data-nombre="${esc(nombrePersona(m.house_id,x.user_id))}" class="peligro crece" ${bloqueada?"disabled":""}>Dar de baja</button>
         </div>
       </div>`;
     }).join(""):"<p class='gris'>Todavía no hay empleadas en esta casa.</p>"}
@@ -1563,11 +1781,8 @@ function enlazarCasa(ctx){
     rpcError(await sb.rpc("clock_in",{p_house_id:m.house_id,p_latitude:null,p_longitude:null,p_accuracy_m:null}));
     await refrescar("Entrada fichada.");
   },e.currentTarget);
-  if($("btnFicharSalida")) $("btnFicharSalida").onclick=e=>accion("fichar-salida",async()=>{
-    if(!confirm("¿De verdad vas a salir?")) return;
-    rpcError(await sb.rpc("clock_out",{p_shift_id:ctx.abiertoEstaCasa.id,p_latitude:null,p_longitude:null,p_accuracy_m:null}));
-    await refrescar("Salida fichada.");
-  },e.currentTarget);
+  if($("btnFicharSalida")) $("btnFicharSalida").onclick=e=>accion("fichar-salida",
+    ()=>ficharSalidaTurno(ctx.abiertoEstaCasa.id),e.currentTarget);
   if($("btnAnadirTurno")) $("btnAnadirTurno").onclick=()=>{
     formularioManual=!formularioManual;
     const y=window.scrollY; pintarDetalleCasa(m.house_id); window.scrollTo({top:y});
@@ -1659,20 +1874,10 @@ function enlazarCasa(ctx){
     rpcError(await sb.rpc("void_shift",{p_shift_id:b.dataset.anularTurno,p_reason:motivo.trim()}));
     await refrescar("Turno anulado con motivo.");
   },e.currentTarget));
-  raiz.querySelectorAll("[data-aprobar]").forEach(b=>b.onclick=e=>accion("aprobar-"+b.dataset.aprobar,async()=>{
-    const x=peticiones.find(y=>y.id===b.dataset.aprobar);
-    const t=x?(turnos.find(y=>y.id===x.shift_id)||turnosExtra[x.shift_id]):null;
-    const antes=t?fechaHora(t.start_at)+" – "+(t.end_at?fechaHora(t.end_at):"en curso"):"—";
-    const despues=x?fechaHora(x.requested_start_at)+" – "+(x.requested_end_at?fechaHora(x.requested_end_at):"en curso"):"—";
-    if(!confirm("¿Aprobar la corrección?\n\nAntes: "+antes+"\nDespués: "+despues)) return;
-    rpcError(await sb.rpc("review_shift_correction",{p_request_id:b.dataset.aprobar,p_approve:true}));
-    await refrescar("Petición aprobada. El turno queda: "+despues+".");
-  },e.currentTarget));
-  raiz.querySelectorAll("[data-rechazar]").forEach(b=>b.onclick=e=>accion("rechazar-"+b.dataset.rechazar,async()=>{
-    if(!confirm("¿Rechazar esta petición de corrección? El turno se queda como está.")) return;
-    rpcError(await sb.rpc("review_shift_correction",{p_request_id:b.dataset.rechazar,p_approve:false}));
-    await refrescar("Petición rechazada. El turno no ha cambiado.");
-  },e.currentTarget));
+  raiz.querySelectorAll("[data-aprobar]").forEach(b=>b.onclick=e=>accion("aprobar-"+b.dataset.aprobar,
+    ()=>revisarPeticion(b.dataset.aprobar,true),e.currentTarget));
+  raiz.querySelectorAll("[data-rechazar]").forEach(b=>b.onclick=e=>accion("rechazar-"+b.dataset.rechazar,
+    ()=>revisarPeticion(b.dataset.rechazar,false),e.currentTarget));
   raiz.querySelectorAll("[data-modificar-tarifa]").forEach(b=>b.onclick=e=>accion("tarifa-"+b.dataset.modificarTarifa,async()=>{
     const nueva=parseImporte($("tarifa-"+b.dataset.modificarTarifa).value);
     if(!(nueva>0)) throw new Error("La tarifa tiene que ser mayor que 0.");
@@ -1788,17 +1993,10 @@ function enlazarCasa(ctx){
       },e.submitter);
     };
   }
-  raiz.querySelectorAll("[data-marcar-pago]").forEach(b=>b.onclick=e=>accion("marcar-pago-"+b.dataset.marcarPago,async()=>{
-    rpcError(await sb.rpc("mark_payment_paid",{p_payment_id:b.dataset.marcarPago,p_paid:b.dataset.pagado==="1"}));
-    await refrescar(b.dataset.pagado==="1"
-      ?(esPropietario(m)?"Pago registrado. Pendiente de confirmación de la empleada.":"Cobro registrado por ti.")
-      :"Marcado como pendiente.");
-  },e.currentTarget));
-  raiz.querySelectorAll("[data-confirmar-pago]").forEach(b=>b.onclick=e=>accion("confirmar-pago-"+b.dataset.confirmarPago,async()=>{
-    if(!confirm("¿Confirmas que has cobrado "+euros(Number(b.dataset.importe||0))+"?")) return;
-    rpcError(await sb.rpc("confirm_payment",{p_payment_id:b.dataset.confirmarPago}));
-    await refrescar("Cobro confirmado. Queda cerrado para los dos.");
-  },e.currentTarget));
+  raiz.querySelectorAll("[data-marcar-pago]").forEach(b=>b.onclick=e=>accion("marcar-pago-"+b.dataset.marcarPago,
+    ()=>marcarPago(b.dataset.marcarPago,b.dataset.pagado==="1",esPropietario(m)),e.currentTarget));
+  raiz.querySelectorAll("[data-confirmar-pago]").forEach(b=>b.onclick=e=>accion("confirmar-pago-"+b.dataset.confirmarPago,
+    ()=>confirmarPago(b.dataset.confirmarPago,b.dataset.importe),e.currentTarget));
   if($("formAjustes")){
     $("formAjustes").onsubmit=e=>{
       e.preventDefault();
