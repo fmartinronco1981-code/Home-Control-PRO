@@ -19,9 +19,9 @@
   --radio:18px;--radio-sm:12px;--sombra:0 6px 20px rgba(20,33,58,.07);--sombra-sm:0 2px 8px rgba(20,33,58,.05);--toque:46px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;width:100%;max-width:100vw;min-height:100dvh;overflow-x:hidden;background:var(--fondo-grad);color:var(--texto);
+html,body{margin:0;padding:0;width:100%;max-width:100vw;min-height:100dvh;background:var(--fondo-grad);color:var(--texto);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.42}
-body{padding-bottom:110px}
+body{overflow-x:clip;padding-top:var(--alto-cabecera,124px);padding-bottom:118px}
 button,input,select,textarea{font-family:inherit;color:var(--texto)}
 input,select,textarea{font-size:16px}
 button{cursor:pointer;border:1px solid transparent;background:var(--azul);color:#fff;min-height:var(--toque);border-radius:var(--radio-sm);
@@ -48,7 +48,7 @@ a{color:var(--azul-oscuro);font-weight:700}
   .dia:hover{border-color:var(--morado)}
 }
 /* Cabecera siempre pegada arriba: atrás, HomeControl Pro, Calendario, Casas, Cerrar sesión */
-.cabecera{position:sticky;top:0;z-index:90;background:linear-gradient(120deg,var(--morado),#7c6cf0);color:#fff;box-shadow:0 4px 16px rgba(85,78,224,.35)}
+.cabecera{position:fixed;top:0;left:0;right:0;z-index:90;background:linear-gradient(120deg,var(--morado),#7c6cf0);color:#fff;box-shadow:0 4px 16px rgba(85,78,224,.35)}
 .cabecera-interior{max-width:980px;margin:0 auto;padding:8px 12px 10px}
 .cabecera-fila{display:flex;align-items:center;gap:8px;min-height:48px}
 .btn-atras{flex:0 0 auto;width:44px;height:44px;min-height:44px;border-radius:50%;background:rgba(255,255,255,.22);color:#fff;font-size:22px;padding:0;line-height:1}
@@ -84,7 +84,7 @@ button.verde{background:var(--verde);color:#fff}
 .oculto{display:none!important}
 .aviso{border:1px solid #f59e0b;background:var(--ambar-suave);color:#7c4a03;border-radius:14px;padding:11px 14px;margin-bottom:12px;font-size:14px;font-weight:600;box-shadow:var(--sombra-sm)}
 .aviso.rojo{border-color:#fecaca;background:var(--rojo-suave);color:#7f1d1d}
-#mensaje{position:fixed;top:128px;left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:640px;z-index:120}
+#mensaje{position:fixed;top:calc(var(--alto-cabecera,124px) + 8px);left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:640px;z-index:120}
 #mensaje .toast{display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:12px 14px;box-shadow:0 14px 34px rgba(20,33,58,.25);font-weight:600;overflow-wrap:anywhere}
 #mensaje .toast.ok{background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46}
 #mensaje .toast.error{background:#fef2f2;border:1px solid #fecaca;color:#7f1d1d}
@@ -157,6 +157,15 @@ button.verde{background:var(--verde);color:#fff}
 .mes-nav h3{flex:1;text-align:center;margin:0;text-transform:capitalize}
 .mes-nav button{min-width:48px}
 .leyenda{margin-top:10px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}
+.recuadro-tareas{border-left:6px solid var(--azul)}
+.recuadro-tareas .tareas-cab{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.recuadro-tareas .tareas-cab h3{margin:0}
+.tareas-contador{background:var(--azul-suave);color:#075985;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:900;white-space:nowrap}
+.tarea-fila{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--borde);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--suave)}
+.tarea-fila input[type=checkbox]{flex:0 0 auto;width:24px;height:24px;margin:1px 0 0;accent-color:var(--verde)}
+.tarea-fila .tarea-texto{flex:1;min-width:0}
+.tarea-fila.hecha{opacity:.68}.tarea-fila.hecha .tarea-titulo{text-decoration:line-through}
+.tarea-fila .btn-borrar-tarea{flex:0 0 auto;min-height:38px;padding:6px 10px;font-size:13px}
 .pie{text-align:center;color:var(--gris);font-size:13px;margin-top:18px}
 @media(max-width:650px){
   main{padding:12px 10px 16px}.tarjeta{padding:14px}.dia{min-height:52px;padding:4px 2px}.mini{display:none}
@@ -167,7 +176,7 @@ button.verde{background:var(--verde);color:#fff}
 </style>
 </head>
 <body>
-<header class="cabecera">
+<header class="cabecera" id="cabeceraPrincipal">
   <div class="cabecera-interior">
     <div class="cabecera-fila">
       <button id="btnAtras" class="btn-atras oculto" aria-label="Atrás">←</button>
@@ -268,7 +277,7 @@ let membresias=[], membresiasArchivadas=[], miembrosPorCasa={}, turnos=[], turno
 let turnoAbiertoPropio=null, pagos=[], peticiones=[], tareas=[], invitaciones=[];
 let vistaActual="calendario", vistaAnterior="calendario", casaAbiertaId=null, pestanaCasa="turnos";
 let empleadaFiltroId=null, modoRegistro=false, formularioCasa=null, formularioManual=false, formularioPago=false, formularioTarea=false;
-let correccion=null, masOpcionesCasas=false, enlaceRecienCreado=null, temporizadorDentro=null, temporizadorMensaje=null;
+let correccion=null, enlaceRecienCreado=null, temporizadorDentro=null, temporizadorMensaje=null;
 let mesVisible=new Date(); mesVisible.setDate(1); mesVisible.setHours(12,0,0,0);
 let diaGeneral=hoyISO(), diaCasa=hoyISO();
 const accionesEnCurso=new Set();
@@ -572,6 +581,12 @@ function invitacionesPendientes(houseId,rol){
 function enlaceInvitacion(token){ return location.origin+location.pathname+"?inv="+encodeURIComponent(token); }
 
 /* ---------- Pintado general ---------- */
+function ajustarAltoCabecera(){
+  const cab=$("cabeceraPrincipal"); if(!cab) return;
+  document.documentElement.style.setProperty("--alto-cabecera",cab.offsetHeight+"px");
+}
+window.addEventListener("resize",ajustarAltoCabecera);
+window.addEventListener("orientationchange",()=>setTimeout(ajustarAltoCabecera,80));
 function pintarCabecera(){
   const dentro=!!usuario&&!recuperandoClave;
   $("btnSalir").classList.toggle("oculto",!dentro);
@@ -583,6 +598,7 @@ function pintarCabecera(){
     ? abierta.houses.name+" · "+(esPropietario(abierta)?"propietario":"empleada")
     : vistaActual==="perfil" ? "Mi perfil"
     : "Turnos, fichajes y cobros de casa, sin líos.";
+  requestAnimationFrame(ajustarAltoCabecera);
 }
 function pintarTodo(){
   pintarCabecera();
@@ -787,8 +803,8 @@ function pintarCasas(){
   const hayPendiente=!!invitacionGuardada();
   const tieneCasaPropietario=membresias.some(esPropietario);
   const sinCasas=!membresias.length;
-  const mostrarGestionada=sinCasas||!tieneCasaPropietario||masOpcionesCasas;
-  const mostrarInvitacion=!hayPendiente&&(sinCasas||masOpcionesCasas);
+  const mostrarGestionada=sinCasas||!tieneCasaPropietario;
+  const mostrarInvitacion=!hayPendiente&&sinCasas;
   $("vistaCasas").innerHTML=`
   <div class="tarjeta">
     <h2>Mis casas</h2>
@@ -830,7 +846,6 @@ function pintarCasas(){
       <div class="acciones"><button type="submit" class="verde crece">Aceptar invitación</button></div>
     </form>`:""}
     <div class="centro">
-      ${!sinCasas?`<button type="button" id="btnMasOpcionesCasas" class="enlace">${masOpcionesCasas?"Menos opciones":"Más opciones"}</button>`:""}
       <button type="button" id="btnMiPerfilCasas" class="enlace">Mi perfil</button>
     </div>
   </div>
@@ -854,7 +869,6 @@ function pintarCasas(){
   },e.currentTarget));
   $("btnFormCasaPropietario").onclick=()=>{ formularioCasa=formularioCasa==="propietario"?null:"propietario"; pintarCasas(); };
   if($("btnFormCasaGestionada")) $("btnFormCasaGestionada").onclick=()=>{ formularioCasa=formularioCasa==="gestionada"?null:"gestionada"; pintarCasas(); };
-  if($("btnMasOpcionesCasas")) $("btnMasOpcionesCasas").onclick=()=>{ masOpcionesCasas=!masOpcionesCasas; if(!masOpcionesCasas&&formularioCasa==="gestionada") formularioCasa=null; pintarCasas(); };
   $("btnMiPerfilCasas").onclick=()=>{ vistaAnterior="casas"; vistaActual="perfil"; pintarPerfil(); aplicarVista(); window.scrollTo({top:0}); };
   raiz.querySelectorAll("[data-cerrar-form-casa]").forEach(b=>b.onclick=()=>{ formularioCasa=null; pintarCasas(); });
   const validarTarifaOpcional=valor=>{
@@ -949,9 +963,9 @@ function pintarPerfil(){
 function pestanasCasa(m){
   const dinero=esPropietario(m)?"Pagos":"Mis cobros";
   if(m.houses.archived_at) return [["turnos","Turnos"],["mespago",dinero]];
-  if(esPropietario(m)) return [["turnos","Turnos"],["empleadas","Empleadas"],["tareas","Tareas"],["mespago",dinero],["ajustes","Ajustes"]];
-  if(empleadaQueGestiona(m)) return [["turnos","Turnos"],["tareas","Tareas"],["mespago",dinero],["ajustes","Ajustes"]];
-  return [["turnos","Turnos"],["tareas","Tareas"],["mespago",dinero]];
+  if(esPropietario(m)) return [["turnos","Turnos"],["empleadas","Empleadas"],["mespago",dinero],["ajustes","Ajustes"]];
+  if(empleadaQueGestiona(m)) return [["turnos","Turnos"],["mespago",dinero],["ajustes","Ajustes"]];
+  return [["turnos","Turnos"],["mespago",dinero]];
 }
 function contextoCasa(m){
   const casa=m.houses, archivada=!!casa.archived_at, sub=estadoSuscripcion(casa);
@@ -1160,6 +1174,7 @@ function panelTurnosHTML(ctx){
     ${estadisticasHTML(stats,"Importe confirmado del mes")}
     ${calendarioHTML(ctx.vista,diaCasa,"casa")}
   </div>`;
+  html+=recuadroTareasHTML(ctx);
   if(pendientes.length){
     html+=`<div class="tarjeta"><h3>Peticiones de corrección pendientes (${pendientes.length})</h3>
       ${pendientes.map(x=>{const t=turnoDePeticion(x);return `<div class="casa">
@@ -1250,49 +1265,61 @@ function panelEmpleadasHTML(ctx){
   return html;
 }
 
-function panelTareasHTML(ctx){
+function recuadroTareasHTML(ctx){
+  /* Como en la app antigua: al abrir la casa, recuadro de tareas de hoy junto al calendario.
+     Propietario asigna; empleada marca hecha con la casilla. Sin pestaña aparte. */
   const {m,archivada,bloqueada}=ctx;
   const gestiona=puedeGestionar(m), propietario=esPropietario(m);
+  const hoy=hoyISO();
   const deCasa=tareas.filter(x=>x.house_id===m.house_id);
-  const pendientes=deCasa.filter(x=>x.status!=="done");
-  const hechas=deCasa.filter(x=>x.status==="done");
-  const pendientesHoy=pendientes.filter(x=>x.due_date&&String(x.due_date).slice(0,10)===hoyISO());
+  const relevante=x=>{
+    if(propietario) return !empleadaFiltroId||!x.assigned_user_id||x.assigned_user_id===empleadaFiltroId;
+    return !x.assigned_user_id||x.assigned_user_id===usuario.id;
+  };
+  const fecha=x=>x.due_date?String(x.due_date).slice(0,10):"";
+  const deHoy=deCasa.filter(x=>relevante(x)&&fecha(x)===hoy);
+  const atrasadas=deCasa.filter(x=>relevante(x)&&x.status!=="done"&&fecha(x)&&fecha(x)<hoy);
+  const sinFecha=deCasa.filter(x=>relevante(x)&&x.status!=="done"&&!fecha(x));
+  const futuras=deCasa.filter(x=>relevante(x)&&x.status!=="done"&&fecha(x)>hoy);
+  const visibles=atrasadas.concat(sinFecha,deHoy);
+  const hechasHoy=deHoy.filter(x=>x.status==="done").length;
   const puedeMarcar=x=>!archivada&&!bloqueada&&!propietario&&(x.assigned_user_id===usuario.id||!x.assigned_user_id);
-  return `<div class="tarjeta">
-    <h3>Tareas</h3>
-    <p class="gris"><strong>${pendientes.length} pendiente${pendientes.length===1?"":"s"} en total</strong>
-    · ${pendientesHoy.length} para hoy · ${hechas.length} hecha${hechas.length===1?"":"s"}</p>
-    ${gestiona&&!archivada?`<div class="acciones"><button type="button" id="btnAnadirTarea" class="verde crece" ${bloqueada?"disabled":""}>+ Añadir tarea</button></div>`:""}
+  const titulo=propietario?"Tareas asignadas · hoy":"Tareas de hoy";
+  return `<div class="tarjeta recuadro-tareas">
+    <div class="tareas-cab"><h3>${titulo}</h3><span class="tareas-contador">${hechasHoy}/${deHoy.length} hechas</span></div>
+    ${atrasadas.length?`<p class="gris"><strong>${atrasadas.length} pendiente${atrasadas.length===1?"":"s"} de días anteriores</strong> incluida${atrasadas.length===1?"":"s"} abajo.</p>`:""}
+    ${gestiona&&!archivada?`<div class="acciones"><button type="button" id="btnAnadirTarea" class="verde crece" ${bloqueada?"disabled":""}>${propietario?"+ Asignar tarea":"+ Añadir tarea"}</button></div>`:""}
     ${formularioTarea&&gestiona&&!archivada?`<form id="formTarea" class="formulario" novalidate>
-      <h3>Nueva tarea</h3>
+      <h3>${propietario?"Asignar tarea especial":"Nueva tarea"}</h3>
       ${propietario?`<label for="tareaAsignada">Empleada</label>
         <select id="tareaAsignada"><option value="">Todas las empleadas</option>
-        ${ctx.empleadas.map(x=>`<option value="${esc(x.user_id)}">${esc(nombrePersona(m.house_id,x.user_id))}</option>`).join("")}</select>`
+        ${ctx.empleadas.map(x=>`<option value="${esc(x.user_id)}" ${x.user_id===empleadaFiltroId?"selected":""}>${esc(nombrePersona(m.house_id,x.user_id))}</option>`).join("")}</select>`
       :ctx.empleadas.length>1?`<label for="tareaAsignada">Para</label>
         <select id="tareaAsignada">${ctx.empleadas.map(x=>`<option value="${esc(x.user_id)}" ${x.user_id===usuario.id?"selected":""}>${esc(nombrePersona(m.house_id,x.user_id))}</option>`).join("")}</select>`:""}
-      <label for="tareaFecha">Fecha (opcional)</label><input id="tareaFecha" type="date" value="${hoyISO()}">
+      <label for="tareaFecha">Fecha</label><input id="tareaFecha" type="date" value="${hoy}">
       <label for="tareaTitulo">Tarea</label><input id="tareaTitulo" placeholder="Ej.: Limpiar hornos o cambiar sábanas">
       <label for="tareaDetalle">Detalle (opcional)</label><input id="tareaDetalle">
-      <div class="acciones"><button type="submit" class="verde crece">Guardar tarea</button>
+      <div class="acciones"><button type="submit" class="verde crece">${propietario?"Asignar tarea":"Guardar tarea"}</button>
       <button type="button" id="btnCancelarTarea" class="secundario">Cancelar</button></div>
     </form>`:""}
-    ${deCasa.length?pendientes.concat(hechas).map(x=>{
+    ${visibles.length?visibles.map(x=>{
       const hecha=x.status==="done";
       const asignadaAOtra=x.assigned_user_id&&x.assigned_user_id!==usuario.id;
-      return `<div class="tarea ${hecha?"hecha":""}">
-        <div class="tarea-titulo"><strong>${esc(x.title)}</strong>
-        ${hecha?`<span class="etiqueta gris-et">Hecha</span>`:`<span class="etiqueta amarilla-et">Pendiente</span>`}</div>
-        ${x.detail?`<div>${esc(x.detail)}</div>`:""}
-        <div class="gris">${x.assigned_user_id?"Para: "+esc(nombrePersona(m.house_id,x.assigned_user_id)):"Para todas las empleadas"}
-        ${x.due_date?" · Fecha: "+fechaCorta(String(x.due_date).slice(0,10)):""}
-        ${hecha&&x.done_at?" · Hecha el "+fechaHora(x.done_at):""}</div>
-        <div class="acciones">
-          ${puedeMarcar(x)?`<button type="button" data-tarea-estado="${esc(x.id)}" data-hecha="${hecha?"0":"1"}" class="${hecha?"secundario":"verde"} crece">${hecha?"Marcar pendiente":"Marcar hecha"}</button>`
-            :asignadaAOtra&&!propietario?`<span class="gris">La hace ${esc(nombrePersona(m.house_id,x.assigned_user_id))}.</span>`:""}
-          ${gestiona&&!archivada?`<button type="button" data-tarea-borrar="${esc(x.id)}" class="peligro" ${bloqueada?"disabled":""}>Borrar tarea</button>`:""}
+      const marca=puedeMarcar(x)
+        ? `<input type="checkbox" data-tarea-estado="${esc(x.id)}" data-hecha="${hecha?"0":"1"}" ${hecha?"checked":""} aria-label="Marcar hecha: ${esc(x.title)}">`
+        : `<input type="checkbox" ${hecha?"checked":""} disabled aria-label="${hecha?"Hecha":"Pendiente"}: ${esc(x.title)}">`;
+      return `<div class="tarea-fila ${hecha?"hecha":""}">
+        ${marca}
+        <div class="tarea-texto">
+          <div class="tarea-titulo"><strong>${esc(x.title)}</strong>
+          ${hecha?`<span class="etiqueta gris-et">Hecha</span>`:fecha(x)&&fecha(x)<hoy?`<span class="etiqueta roja-et">Pendiente de ${fechaCorta(fecha(x))}</span>`:`<span class="etiqueta amarilla-et">Pendiente</span>`}</div>
+          ${x.detail?`<div>${esc(x.detail)}</div>`:""}
+          <div class="gris">${x.assigned_user_id?"Para: "+esc(nombrePersona(m.house_id,x.assigned_user_id)):"Para todas las empleadas"}${asignadaAOtra&&!propietario?" · La hace ella":""}</div>
         </div>
+        ${gestiona&&!archivada?`<button type="button" data-tarea-borrar="${esc(x.id)}" class="peligro btn-borrar-tarea" ${bloqueada?"disabled":""}>Borrar</button>`:""}
       </div>`;
-    }).join(""):"<p class='gris'>Sin tareas en esta casa.</p>"}
+    }).join(""):`<p class="gris">Sin tareas para hoy en esta casa.</p>`}
+    ${futuras.length?`<p class="gris">Además hay ${futuras.length} tarea${futuras.length===1?"":"s"} pendiente${futuras.length===1?"":"s"} para próximos días; aparecerá${futuras.length===1?"":"n"} aquí en su fecha.</p>`:""}
   </div>`;
 }
 function panelMesPagoHTML(ctx){
@@ -1420,7 +1447,6 @@ function pintarDetalleCasa(houseId){
   let panel="";
   if(pestanaCasa==="turnos") panel=panelTurnosHTML(ctx);
   else if(pestanaCasa==="empleadas") panel=panelEmpleadasHTML(ctx);
-  else if(pestanaCasa==="tareas") panel=panelTareasHTML(ctx);
   else if(pestanaCasa==="mespago") panel=panelMesPagoHTML(ctx);
   else if(pestanaCasa==="ajustes") panel=panelAjustesHTML(ctx);
   $("vistaCasa").innerHTML=`
@@ -1621,7 +1647,7 @@ function enlazarCasa(ctx){
       },e.submitter);
     };
   }
-  raiz.querySelectorAll("[data-tarea-estado]").forEach(b=>b.onclick=e=>accion("tarea-"+b.dataset.tareaEstado,async()=>{
+  raiz.querySelectorAll("[data-tarea-estado]").forEach(b=>b.onchange=e=>accion("tarea-"+b.dataset.tareaEstado,async()=>{
     rpcError(await sb.rpc("set_task_done",{p_task_id:b.dataset.tareaEstado,p_done:b.dataset.hecha==="1"}));
     await refrescar(b.dataset.hecha==="1"?"Tarea marcada como hecha.":"Tarea marcada como pendiente.");
   },e.currentTarget));
@@ -1870,6 +1896,7 @@ async function iniciar(){
     }
   }else mostrarLogin();
 }
+ajustarAltoCabecera();
 iniciar().catch(e=>{ mensaje(errorEspanol(e),"error"); mostrarLogin(); });
 </script>
 </body>
