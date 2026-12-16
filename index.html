@@ -946,10 +946,34 @@ function pintarCasas(){
 }
 
 /* ---------- Pagos: solo dentro de cada casa ---------- */
-function estadoPagoTexto(p){
-  if(p.status==="paid") return "Pagado";
-  if(p.status==="confirmed") return "Confirmado";
-  return "Pendiente";
+/* v10: si registra el propietario, queda pendiente de confirmación de la
+   empleada; si registra ella su cobro, queda registrado por ella. */
+function pagoRegistradoPorEmpleada(p){ return p.status==="paid"&&p.created_by===p.employee_user_id; }
+function pagoConfirmado(p){ return p.status==="paid"&&!!p.confirmed_by; }
+function pagoPendienteConfirmacion(p){
+  return p.status==="paid"&&!p.confirmed_by&&p.created_by!==p.employee_user_id;
+}
+function estadoPagoTexto(p,propietario){
+  if(p.status!=="paid") return "Pendiente";
+  if(pagoRegistradoPorEmpleada(p)) return propietario?"Registrado por la empleada":"Registrado por ti";
+  if(pagoConfirmado(p)) return propietario?"Confirmado por la empleada":"Confirmado por ti";
+  return propietario?"Pendiente de confirmación":"Pendiente de tu confirmación";
+}
+function detallePagoTexto(p,propietario){
+  const partes=[fechaCorta(p.period_start)+" – "+fechaCorta(p.period_end)];
+  const quien=p.created_by===p.employee_user_id
+    ? (propietario?"la empleada":"ti")
+    : p.created_by
+      ? (propietario&&p.created_by===usuario.id?"ti":"el propietario")
+      : null;
+  partes.push(quien
+    ? "Registrado por "+quien+(p.created_at?" el "+fechaCorta(p.created_at):"")
+    : "Registrado"+(p.created_at?" el "+fechaCorta(p.created_at):""));
+  if(pagoConfirmado(p)&&!pagoRegistradoPorEmpleada(p))
+    partes.push("Confirmado por "+(propietario?"la empleada":"ti")
+      +(p.confirmed_at?" el "+fechaCorta(p.confirmed_at):""));
+  if(p.notes) partes.push(esc(p.notes));
+  return partes.join(" · ");
 }
 
 /* ---------- Mi perfil ---------- */
@@ -1351,6 +1375,8 @@ function recuadroTareasHTML(ctx){
 function panelMesPagoHTML(ctx){
   const {m,archivada,bloqueada}=ctx;
   const propietario=esPropietario(m), gestiona=puedeGestionar(m);
+  /* v10: la empleada registra su cobro en cualquier casa, también con propietario. */
+  const puedeRegistrar=true;
   const titulo=propietario?"Pagos":"Mis cobros";
   const verbo=propietario?"Pagar":"Cobrar";
   const etiquetaPagado=propietario?"Pagado":"Cobrado";
@@ -1362,6 +1388,7 @@ function panelMesPagoHTML(ctx){
     &&String(p.period_start).slice(0,10)<=fin&&String(p.period_end).slice(0,10)>=ini);
   const pagadoMes=pagosMes.filter(p=>p.status==="paid").reduce((sum,p)=>sum+Number(p.amount||0),0);
   const pendienteMes=pagosMes.filter(p=>p.status!=="paid").reduce((sum,p)=>sum+Number(p.amount||0),0);
+  const pendienteConfirmacionMes=pagosMes.filter(pagoPendienteConfirmacion).reduce((sum,p)=>sum+Number(p.amount||0),0);
   const falta=Math.max(0,Math.round((stats.importe-pagadoMes)*100)/100);
   const mesTexto=mesVisible.toLocaleDateString("es-ES",{month:"long",year:"numeric"});
   const nombreEmpleada=empleadaId?nombrePersona(m.house_id,empleadaId):"";
@@ -1387,16 +1414,19 @@ function panelMesPagoHTML(ctx){
     ${archivada?`<p class="gris">Casa eliminada: solo consulta del histórico.</p>`
       :!empleadaId?`<p class="gris">Primero invita a una empleada a esta casa.</p>`
       :falta>0.005
-        ? gestiona
+        ? puedeRegistrar
           ? `<button type="button" id="btnPagarMes" class="verde btn-mes-grande" ${bloqueada?"disabled":""}>${verbo} el mes: ${euros(falta)}</button>
-             <p class="gris centro">${propietario?"Para "+esc(nombreEmpleada)+" · ":""}${esc(mesTexto)} · ${duracionTexto(stats.horas)}${pagadoMes>0?" · ya "+etiquetaPagado.toLowerCase()+" "+euros(pagadoMes):""}</p>`
-          : `<div class="aviso">Te falta por cobrar <strong>${euros(falta)}</strong> de ${esc(mesTexto)}. Lo registra el propietario cuando te pague.</div>`
+             <p class="gris centro">${propietario?"Para "+esc(nombreEmpleada)+" · ":""}${esc(mesTexto)} · ${duracionTexto(stats.horas)}${pagadoMes>0?" · ya "+etiquetaPagado.toLowerCase()+" "+euros(pagadoMes):""}${propietario?" · quedará pendiente de su confirmación":" · quedará registrado por ti"}</p>`
+          : `<div class="aviso">Te falta por cobrar <strong>${euros(falta)}</strong> de ${esc(mesTexto)}.</div>`
         : stats.importe>0
-          ? `<div class="aviso" style="border-color:#6ee7b7;background:#ecfdf5;color:#065f46"><strong>${esc(mesTexto)}: ${etiquetaPagado.toLowerCase()} ✓</strong> El contador vuelve a cero el mes siguiente.</div>`
+          ? pendienteConfirmacionMes>0.005
+            ? `<div class="aviso"><strong>${esc(mesTexto)}: ${propietario?"pagado, pendiente de confirmación de "+esc(nombreEmpleada):"el propietario registró el pago"}</strong>
+               ${propietario?"Cuando ella confirme «sí, cobrado», quedará cerrado para los dos.":"Si ya lo has cobrado, pulsa «Sí, cobrado» en el pago de abajo."}</div>`
+            : `<div class="aviso" style="border-color:#6ee7b7;background:#ecfdf5;color:#065f46"><strong>${esc(mesTexto)}: ${etiquetaPagado.toLowerCase()} ✓</strong> El contador vuelve a cero el mes siguiente.</div>`
           : `<p class="gris">Sin importe este mes todavía.</p>`}
-    ${gestiona&&!archivada&&empleadaId?`<div class="centro">
+    ${puedeRegistrar&&!archivada&&empleadaId?`<div class="centro">
       <button type="button" id="btnRegistrarPago" class="enlace" ${bloqueada?"disabled":""}>Registrar otro importe</button></div>`:""}
-    ${formularioPago&&gestiona&&!archivada?`<form id="formPago" class="formulario" novalidate>
+    ${formularioPago&&puedeRegistrar&&!archivada?`<form id="formPago" class="formulario" novalidate>
       <h3>Registrar otro importe</h3>
       <p class="gris">Solo para pagos en dos veces o anticipos. Para el mes completo usa el botón grande.</p>
       ${propietario?`<label for="pagoEmpleada">Empleada</label>
@@ -1408,23 +1438,32 @@ function panelMesPagoHTML(ctx){
       <label for="pagoImporte">Importe (€)</label>
       <input id="pagoImporte" type="number" min="0" step="0.01" inputmode="decimal" value="${falta?falta.toFixed(2):""}">
       <label for="pagoNotas">Notas (opcional)</label><input id="pagoNotas">
-      <label class="casilla"><input id="pagoPagado" type="checkbox" checked> Ya está ${propietario?"pagado":"cobrado"}</label>
+      <label class="casilla"><input id="pagoPagado" type="checkbox" checked> Ya está ${propietario?"pagado (quedará pendiente de su confirmación)":"cobrado"}</label>
       <div class="acciones"><button type="submit" class="verde crece">Guardar ${propietario?"pago":"cobro"}</button>
       <button type="button" id="btnCancelarPago" class="secundario">Cancelar</button></div>
     </form>`:""}
     <h3>${propietario?"Pagos registrados":"Mis cobros registrados"}</h3>
     ${pagosCasa.length?pagosCasa.map(p=>{
       const pagado=p.status==="paid";
+      const esMio=p.employee_user_id===usuario.id;
+      const registradoPorMi=p.created_by===usuario.id;
+      let accionPago="";
+      if(!archivada){
+        if(!propietario&&esMio&&pagoPendienteConfirmacion(p))
+          accionPago=`<button type="button" data-confirmar-pago="${esc(p.id)}" data-importe="${esc(p.amount)}" class="verde crece" ${bloqueada?"disabled":""}>Sí, cobrado</button>`;
+        else if(!pagado&&(propietario||esMio))
+          accionPago=`<button type="button" data-marcar-pago="${esc(p.id)}" data-pagado="1" class="verde crece" ${bloqueada?"disabled":""}>${propietario?"Marcar pagado":"Marcar cobrado"}</button>`;
+        else if(pagado&&registradoPorMi&&!pagoConfirmado(p))
+          accionPago=`<button type="button" data-marcar-pago="${esc(p.id)}" data-pagado="0" class="secundario crece" ${bloqueada?"disabled":""}>Marcar pendiente</button>`;
+        else if(pagado&&registradoPorMi&&esMio&&pagoRegistradoPorEmpleada(p))
+          accionPago=`<button type="button" data-marcar-pago="${esc(p.id)}" data-pagado="0" class="secundario crece" ${bloqueada?"disabled":""}>Marcar pendiente</button>`;
+      }
       return `<div class="pago">
         <div>${propietario?`<strong>${esc(nombrePersona(m.house_id,p.employee_user_id))}</strong> · `:""}
         <strong>${euros(p.amount)}</strong>
-        <span class="etiqueta ${pagado?"":"amarilla-et"}">${pagado?etiquetaPagado:estadoPagoTexto(p)}</span></div>
-        <div class="gris">${fechaCorta(p.period_start)} – ${fechaCorta(p.period_end)}
-        ${p.paid_at?" · "+etiquetaPagado+" el "+fechaCorta(p.paid_at):""}${p.notes?" · "+esc(p.notes):""}</div>
-        ${gestiona&&!archivada?`<div class="acciones">
-          <button type="button" data-marcar-pago="${esc(p.id)}" data-pagado="${pagado?"0":"1"}" class="${pagado?"secundario":"verde"} crece" ${bloqueada?"disabled":""}>
-            ${pagado?"Marcar pendiente":(propietario?"Marcar pagado":"Marcar cobrado")}</button>
-        </div>`:""}
+        <span class="etiqueta ${pagado&&!pagoPendienteConfirmacion(p)?"":"amarilla-et"}">${estadoPagoTexto(p,propietario)}</span></div>
+        <div class="gris">${detallePagoTexto(p,propietario)}</div>
+        ${accionPago?`<div class="acciones">${accionPago}</div>`:""}
       </div>`;
     }).join(""):`<p class="gris">Todavía no hay ${propietario?"pagos":"cobros"} registrados en esta casa.</p>`}
     ${!gestiona&&!archivada?`<div class="centro"><button type="button" id="btnSalirCasa" class="enlace-peligro">Salir de esta casa</button></div>`:""}
@@ -1700,7 +1739,9 @@ function enlazarCasa(ctx){
     const mesTexto=mesVisible.toLocaleDateString("es-ES",{month:"long",year:"numeric"});
     const quien=propietario?" a "+nombrePersona(m.house_id,empleadaId):"";
     if(!confirm("¿"+(propietario?"Pagar":"Cobrar")+" "+euros(falta)+quien+" de "+mesTexto+"?\n\n"
-      +"Quedará registrado como "+(propietario?"pagado":"cobrado")+" hoy y el contador del mes volverá a cero.")) return;
+      +(propietario
+        ? "Quedará registrado como pagado hoy y pendiente de confirmación de la empleada. El contador del mes volverá a cero."
+        : "Quedará registrado por ti como cobrado hoy y el contador del mes volverá a cero."))) return;
     const pendientesExactos=pagosMes.filter(p=>p.status!=="paid"
       &&String(p.period_start).slice(0,10)===ini&&String(p.period_end).slice(0,10)===fin);
     const totalPendiente=pendientesExactos.reduce((sum,p)=>sum+Number(p.amount||0),0);
@@ -1713,7 +1754,9 @@ function enlazarCasa(ctx){
         p_notes:(propietario?"Pago":"Cobro")+" del mes "+mesTexto,p_paid:true}));
     }
     formularioPago=false;
-    await refrescar(mesTexto+" "+(propietario?"pagado":"cobrado")+": "+euros(falta)+". Contador a cero.");
+    await refrescar(propietario
+      ? "Pago de "+mesTexto+" registrado: "+euros(falta)+". Pendiente de confirmación de la empleada."
+      : "Cobro de "+mesTexto+" registrado por ti: "+euros(falta)+". Contador a cero.");
   },e.currentTarget);
   if($("btnRegistrarPago")) $("btnRegistrarPago").onclick=()=>{
     formularioPago=!formularioPago;
@@ -1736,15 +1779,25 @@ function enlazarCasa(ctx){
           p_period_start:desde,p_period_end:hasta,p_amount:importe,
           p_notes:$("pagoNotas").value.trim()||null,p_paid:$("pagoPagado").checked}));
         formularioPago=false;
-        await refrescar((esPropietario(m)?"Pago":"Cobro")+" registrado: "+euros(importe)+".");
+        const yaPagado=$("pagoPagado").checked;
+        await refrescar(esPropietario(m)
+          ? (yaPagado?"Pago registrado: "+euros(importe)+". Pendiente de confirmación de la empleada."
+                     :"Pago pendiente registrado: "+euros(importe)+".")
+          : (yaPagado?"Cobro registrado por ti: "+euros(importe)+"."
+                     :"Cobro pendiente registrado: "+euros(importe)+"."));
       },e.submitter);
     };
   }
   raiz.querySelectorAll("[data-marcar-pago]").forEach(b=>b.onclick=e=>accion("marcar-pago-"+b.dataset.marcarPago,async()=>{
     rpcError(await sb.rpc("mark_payment_paid",{p_payment_id:b.dataset.marcarPago,p_paid:b.dataset.pagado==="1"}));
     await refrescar(b.dataset.pagado==="1"
-      ?(esPropietario(m)?"Marcado como pagado.":"Marcado como cobrado.")
+      ?(esPropietario(m)?"Pago registrado. Pendiente de confirmación de la empleada.":"Cobro registrado por ti.")
       :"Marcado como pendiente.");
+  },e.currentTarget));
+  raiz.querySelectorAll("[data-confirmar-pago]").forEach(b=>b.onclick=e=>accion("confirmar-pago-"+b.dataset.confirmarPago,async()=>{
+    if(!confirm("¿Confirmas que has cobrado "+euros(Number(b.dataset.importe||0))+"?")) return;
+    rpcError(await sb.rpc("confirm_payment",{p_payment_id:b.dataset.confirmarPago}));
+    await refrescar("Cobro confirmado. Queda cerrado para los dos.");
   },e.currentTarget));
   if($("formAjustes")){
     $("formAjustes").onsubmit=e=>{
