@@ -176,7 +176,7 @@ button.btn-abrir-casa::after{content:"  →";font-weight:900}
 .tarifa-fila input{flex:1 1 110px}
 .tarifa-fila button{flex:1 1 auto}
 .mes-nav{display:flex;align-items:center;gap:8px;margin:8px 0}
-.mes-nav h3{flex:1;text-align:center;margin:0;text-transform:capitalize}
+.mes-nav h3{flex:1;text-align:center;margin:0;text-transform:none}
 .mes-nav button{min-width:48px}
 .leyenda{margin-top:10px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}
 .recuadro-tareas{border-left:6px solid var(--azul)}
@@ -874,7 +874,7 @@ async function cambiarMes(delta,boton){
 function mesNavHTML(){
   return `<div class="mes-nav">
     <button type="button" data-mes="-1" class="secundario" aria-label="Mes anterior">◀</button>
-    <h3>${esc((()=>{const x=mesVisible.toLocaleDateString("es-ES",{month:"long",year:"numeric"});return x.charAt(0).toUpperCase()+x.slice(1)})())}</h3>
+    <h3>${esc((()=>{const x=mesVisible.toLocaleDateString("es-ES",{month:"long",year:"numeric"});return x.charAt(0).toUpperCase()+x.slice(1).replace(/\sDe\s/," de ")})())}</h3>
     <button type="button" data-mes="1" class="secundario" aria-label="Mes siguiente">▶</button>
     <button type="button" data-mes-hoy class="secundario">Hoy</button></div>`;
 }
@@ -1569,7 +1569,7 @@ async function avisarSolape(houseId,empleadaId,inicio,fin,excluirId){
 function exportarRegistroPDF(ctx){
   if(!esPropietario(ctx.m)){ mensaje("El registro solo lo puede exportar el propietario.","error"); return; }
   const delMes=turnosDelMesVisible(ctx.vista).slice().sort((a,b)=>new Date(a.start_at)-new Date(b.start_at));
-  const mesTexto=(()=>{const x=mesVisible.toLocaleDateString("es-ES",{month:"long",year:"numeric"});return x.charAt(0).toUpperCase()+x.slice(1)})();
+  const mesTexto=(()=>{const x=mesVisible.toLocaleDateString("es-ES",{month:"long",year:"numeric"});return x.charAt(0).toUpperCase()+x.slice(1).replace(/\sDe\s/," de ")})();
   const mesArchivo=mesVisible.getFullYear()+"-"+pad2(mesVisible.getMonth()+1);
   const empleada=empleadaFiltroId?nombrePersona(ctx.m.house_id,empleadaFiltroId):"Todas las empleadas";
   const totalHoras=delMes.reduce((sum,t)=>sum+horasTurno(t),0);
@@ -1914,7 +1914,7 @@ function panelMesPagoHTML(ctx){
   const pagadoMes=sumaCentimos(pagosMes.filter(p=>p.status==="paid"))/100;
   const pendienteConfirmacionMes=sumaCentimos(pagosMes.filter(pagoPendienteConfirmacion))/100;
   const falta=Math.max(0,centimos(stats.importe)-centimos(pagadoMes))/100;
-  const mesTexto=(()=>{const x=mesVisible.toLocaleDateString("es-ES",{month:"long",year:"numeric"});return x.charAt(0).toUpperCase()+x.slice(1)})();
+  const mesTexto=(()=>{const x=mesVisible.toLocaleDateString("es-ES",{month:"long",year:"numeric"});return x.charAt(0).toUpperCase()+x.slice(1).replace(/\sDe\s/," de ")})();
   const nombreEmpleada=empleadaId?nombrePersona(m.house_id,empleadaId):"";
   const pagoMesCompleto=pagosMes.some(p=>p.status==="paid"&&/^(Pago|Cobro) del mes /.test(p.notes||""));
   const diferencia=(centimos(stats.importe)-centimos(pagadoMes))/100;
@@ -2466,7 +2466,7 @@ function enlazarCasa(ctx){
     const pagadoMes=sumaCentimos(pagosMes.filter(p=>p.status==="paid"))/100;
     const falta=Math.max(0,centimos(stats.importe)-centimos(pagadoMes))/100;
     if(!(falta>0)) throw new Error("Este mes ya está "+(propietario?"pagado":"cobrado")+".");
-    const mesTexto=(()=>{const x=mesVisible.toLocaleDateString("es-ES",{month:"long",year:"numeric"});return x.charAt(0).toUpperCase()+x.slice(1)})();
+    const mesTexto=(()=>{const x=mesVisible.toLocaleDateString("es-ES",{month:"long",year:"numeric"});return x.charAt(0).toUpperCase()+x.slice(1).replace(/\sDe\s/," de ")})();
     const quien=propietario?" a "+nombrePersona(m.house_id,empleadaId):"";
     if(!await dialogoConfirmar("¿Registrar el "+(propietario?"pago":"cobro")+" de "+euros(falta)+quien+" de "+mesTexto+"?\n\n"
       +(propietario
