@@ -65,6 +65,10 @@ a{color:var(--azul-oscuro);font-weight:700}
 .btn-cerrar-sesion{flex:0 0 auto;background:linear-gradient(180deg,#ef4444,#b91c1c);color:#fff;border:1px solid #991b1b;
   min-height:42px;padding:8px 13px;border-radius:999px;font-size:13.5px;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 5px 14px rgba(185,28,28,.34)}
 .cabecera-nav{display:flex;gap:6px;margin-top:6px}
+.logo-commonnest{width:20px;height:20px;flex:0 0 auto;vertical-align:-5px;margin-right:5px}
+.logo-commonnest.grande{width:34px;height:34px;vertical-align:-10px}
+#btnDisponibilidadCabecera{line-height:1.15}
+.titulo-disponibilidad{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .cabecera-nav button{flex:1;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.34);
   border-radius:999px;min-height:42px;padding:8px 8px;font-size:14.5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
 .cabecera-nav button.activa{background:linear-gradient(180deg,#fff,#e7f2fb);color:var(--principal-oscuro);border-color:#fff;font-weight:900;box-shadow:0 5px 14px rgba(0,0,0,.20)}
@@ -248,7 +252,7 @@ details.desplegable{margin-top:12px}details.desplegable>summary{cursor:pointer;f
       <button data-vista="calendario">Calendario</button>
       <button data-vista="casas">Casas</button>
       <button data-vista="pendientes" id="btnPendientesCabecera">Pendientes<span id="contadorPendientes" class="contador-pendientes oculto">0</span></button>
-      <button data-vista="disponibilidad" id="btnDisponibilidadCabecera">Disponibilidad</button>
+      <button data-vista="disponibilidad" id="btnDisponibilidadCabecera"><svg class="logo-commonnest" viewBox="0 0 64 64" role="img" aria-label="CommonNest"><defs><linearGradient id="cnHcp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1663b8"/><stop offset="1" stop-color="#159a7c"/></linearGradient></defs><path d="M32 3 57 17.5v29L32 61 7 46.5v-29Z" fill="url(#cnHcp)" stroke-linejoin="round"/><path d="M13 34 20 27l7 7v9H13Z" fill="#fff" opacity=".82"/><path d="M37 34 44 27l7 7v9H37Z" fill="#fff" opacity=".82"/><path d="M23 32 32 22l9 10v13H23Z" fill="#fff"/><path d="M29 45v-7a3 3 0 0 1 6 0v7Z" fill="#f28c28"/><path d="M13 47Q32 59 51 47" fill="none" stroke="#ffa64d" stroke-width="4" stroke-linecap="round"/><path d="M19 52Q32 59 45 52" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>Disponibilidad para CommonNest</button>
     </nav>
   </div>
 </header>
@@ -792,7 +796,7 @@ function pintarCabecera(){
     ? abierta.houses.name
     : vistaActual==="perfil" ? "Mi perfil"
     : vistaActual==="pendientes" ? "Pendientes"
-    : vistaActual==="disponibilidad" ? "Mi disponibilidad para CommonNest"
+    : vistaActual==="disponibilidad" ? "Disponibilidad para CommonNest"
     : "";
   const esEmpleada=dentro&&membresias.some(m=>m.role==="employee");
   $("btnDisponibilidadCabecera").classList.toggle("oculto",!esEmpleada);
@@ -1643,7 +1647,7 @@ function dispLeer(){try{return JSON.parse(localStorage.getItem("hcp_disponibilid
 function disponibilidadHTML(){
  const d=dispLeer(), dias=["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
  return `<div class="tarjeta bloque-principal"><details class="desplegable" open>
- <summary>Mi disponibilidad para CommonNest</summary>
+ <summary>Disponibilidad para CommonNest</summary>
  <p class="gris">Solo apareces en Servicios · Empleadas de hogar si marcas la casilla. Contacto gratis; no pagas por aparecer ni por conseguir trabajo.</p>
  <form id="formDisponibilidad" class="formulario" novalidate>
  <label for="dispNombre">Nombre que verá el vecino</label><input id="dispNombre" value="${esc(d.nombre||(perfil&&perfil.full_name)||"")}" autocomplete="name">
@@ -1671,8 +1675,8 @@ function enlazarDisponibilidad(){
 }
 
 function pintarDisponibilidad(){
- $("vistaDisponibilidad").innerHTML=`<h2>Disponibilidad</h2>
- <p class="gris">Pestaña aparte, fuera de ninguna casa. Lo que marques aquí es lo que el vecino ve en CommonNest · Servicios · Empleadas de hogar: tu nombre, perfil y disponibilidad, sin abrir nada más.</p>
+ $("vistaDisponibilidad").innerHTML=`<h2 class="titulo-disponibilidad"><svg class="logo-commonnest grande" viewBox="0 0 64 64" role="img" aria-label="CommonNest"><defs><linearGradient id="cnHcpTitulo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1663b8"/><stop offset="1" stop-color="#159a7c"/></linearGradient></defs><path d="M32 3 57 17.5v29L32 61 7 46.5v-29Z" fill="url(#cnHcpTitulo)" stroke-linejoin="round"/><path d="M13 34 20 27l7 7v9H13Z" fill="#fff" opacity=".82"/><path d="M37 34 44 27l7 7v9H37Z" fill="#fff" opacity=".82"/><path d="M23 32 32 22l9 10v13H23Z" fill="#fff"/><path d="M29 45v-7a3 3 0 0 1 6 0v7Z" fill="#f28c28"/><path d="M13 47Q32 59 51 47" fill="none" stroke="#ffa64d" stroke-width="4" stroke-linecap="round"/><path d="M19 52Q32 59 45 52" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>Disponibilidad para CommonNest ${ayudaHTML("Lo que marques aquí se verá en CommonNest, en Servicios · Empleadas de hogar de la comunidad de vecinos: tu nombre, tu perfil y tu disponibilidad. El vecino lo ve directamente, sin abrir nada más. Solo apareces si marcas la casilla y no pagas nada por aparecer ni por conseguir trabajo.")}</h2>
+ <p class="gris">Pestaña aparte, fuera de ninguna casa. Se verá en la comunidad de vecinos, en CommonNest · Servicios · Empleadas de hogar.</p>
  ${disponibilidadHTML()}`;
  enlazarDisponibilidad();
 }
