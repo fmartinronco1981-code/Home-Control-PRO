@@ -1651,6 +1651,7 @@ function disponibilidadHTML(){
  <p class="gris">Solo apareces en Servicios · Empleadas de hogar si marcas la casilla. Contacto gratis; no pagas por aparecer ni por conseguir trabajo.</p>
  <form id="formDisponibilidad" class="formulario" novalidate>
  <label for="dispNombre">Nombre que verá el vecino</label><input id="dispNombre" value="${esc(d.nombre||(perfil&&perfil.full_name)||"")}" autocomplete="name">
+ <label for="dispComunidad">Comunidad / urbanización donde quieres aparecer</label><input id="dispComunidad" value="${esc(d.comunidad||"")}" placeholder="Ej.: Escalonia 15">
  <label for="dispPerfil">Perfil</label><select id="dispPerfil">${DISP_PERFILES.map(p=>`<option ${d.perfil===p?"selected":""}>${p}</option>`).join("")}</select>
  <div class="dias-semana">${dias.map((x,i)=>`<label><input type="checkbox" name="dispDia" value="${x}" ${(d.dias||[]).includes(x)?"checked":""}>${x}</label>`).join("")}</div>
  <label for="dispDesde">Desde</label><input id="dispDesde" type="time" value="${esc(d.desde||"09:00")}">
@@ -1666,12 +1667,22 @@ function enlazarDisponibilidad(){
   const dias=[...f.querySelectorAll("[name=dispDia]:checked")].map(x=>x.value);
   const d={nombre:document.getElementById("dispNombre").value.trim(),perfil:document.getElementById("dispPerfil").value,dias,
    desde:document.getElementById("dispDesde").value,hasta:document.getElementById("dispHasta").value,
-   optin:document.getElementById("dispOptin").checked};
+   optin:document.getElementById("dispOptin").checked,comunidad:document.getElementById("dispComunidad").value.trim()};
   if(d.optin&&!d.nombre){mensaje("Escribe el nombre que verá el vecino.");return}
   if(d.optin&&!dias.length){mensaje("Elige al menos un día para aparecer.");return}
   localStorage.setItem("hcp_disponibilidad",JSON.stringify(d));
-  mensaje(d.optin?"Disponibilidad guardada: aparecerás en CommonNest.":"Disponibilidad guardada sin aparecer.");
+  guardarDisponibilidadBackend(d);
  });
+}
+
+async function guardarDisponibilidadBackend(d){
+ if(!sb||!usuario){mensaje("Disponibilidad guardada en este dispositivo (modo temporal). Entra con tu cuenta para publicarla en CommonNest.");return}
+ try{
+  const r=await sb.from("disponibilidad_commonnest").upsert({user_id:usuario.id,nombre:d.nombre,perfil:d.perfil,
+   dias:d.dias.join(", "),desde:d.desde,hasta:d.hasta,comunidad:d.comunidad,optin:d.optin,updated_at:new Date().toISOString()});
+  if(r.error)throw r.error;
+  mensaje(d.optin?"Disponibilidad publicada: aparecerás en CommonNest Servicios.":"Disponibilidad guardada sin aparecer en CommonNest.");
+ }catch(e){mensaje("Guardada en el dispositivo; no se pudo publicar todavía. Revisa la migración de disponibilidad.");}
 }
 
 function pintarDisponibilidad(){
