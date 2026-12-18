@@ -276,6 +276,8 @@ details.desplegable{margin-top:12px}details.desplegable>summary{cursor:pointer;f
     </div>
     <div class="centro"><button id="btnRecuperar" type="button" class="enlace">He olvidado mi contraseña</button></div>
     <div class="acciones">
+      <button id="btnTemporalPropietario" type="button" class="secundario crece">Entrar como propietario (temporal)</button>
+      <button id="btnTemporalEmpleada" type="button" class="secundario crece">Entrar como empleada (temporal)</button>
     </div>
   </form>
   <form id="formNuevaClave" class="oculto" novalidate>
@@ -1997,7 +1999,7 @@ function panelMesPagoHTML(ctx){
         </button>
         ${pagosRegistradosAbierto?meses.map(([clave,listaMes])=>{
           const fechaMes=parseFechaLocal(clave+"-01");
-          const nombreMes=fechaMes?(()=>{const x=fechaMes.toLocaleDateString("es-ES",{month:"long",year:"numeric"});return x.charAt(0).toUpperCase()+x.slice(1)})():clave;
+          const nombreMes=fechaMes?(()=>{const x=fechaMes.toLocaleDateString("es-ES",{month:"long",year:"numeric"});return x.charAt(0).toUpperCase()+x.slice(1).replace(/\sDe\s/," de ")})():clave;
           const totalMes=sumaCentimos(listaMes)/100;
           const abierto=mesPagosAbierto===clave;
           return `<button type="button" data-mes-pagos="${esc(clave)}" class="secundario mes-pagos-cab" aria-expanded="${abierto}">
@@ -2608,6 +2610,8 @@ $("btnSalir").onclick=e=>accion("salir",async()=>{
   mensaje("Sesión cerrada.");
 },e.currentTarget);
 document.querySelectorAll("[data-vista]").forEach(b=>b.onclick=()=>cambiarVista(b.dataset.vista));
+$("btnTemporalPropietario").onclick=()=>entrarTemporal("owner");
+$("btnTemporalEmpleada").onclick=()=>entrarTemporal("employee");
 $("btnRegistro").onclick=()=>{
   modoRegistro=!modoRegistro;
   $("camposRegistro").classList.toggle("oculto",!modoRegistro);
