@@ -248,6 +248,7 @@ details.desplegable{margin-top:12px}details.desplegable>summary{cursor:pointer;f
       <button data-vista="calendario">Calendario</button>
       <button data-vista="casas">Casas</button>
       <button data-vista="pendientes" id="btnPendientesCabecera">Pendientes<span id="contadorPendientes" class="contador-pendientes oculto">0</span></button>
+      <button data-vista="disponibilidad" id="btnDisponibilidadCabecera">Disponibilidad</button>
     </nav>
   </div>
 </header>
@@ -289,6 +290,7 @@ details.desplegable{margin-top:12px}details.desplegable>summary{cursor:pointer;f
   <section id="vistaCasas" class="oculto"></section>
   <section id="vistaPendientes" class="oculto"></section>
   <section id="vistaPerfil" class="tarjeta oculto"></section>
+  <section id="vistaDisponibilidad" class="oculto"></section>
   <section id="vistaCasa" class="oculto"></section>
 </section>
 <p class="pie">HomeControl Pro · v16</p>
@@ -790,7 +792,10 @@ function pintarCabecera(){
     ? abierta.houses.name
     : vistaActual==="perfil" ? "Mi perfil"
     : vistaActual==="pendientes" ? "Pendientes"
+    : vistaActual==="disponibilidad" ? "Mi disponibilidad para CommonNest"
     : "";
+  const esEmpleada=dentro&&membresias.some(m=>m.role==="employee");
+  $("btnDisponibilidadCabecera").classList.toggle("oculto",!esEmpleada);
   const totalPendientes=dentro?listaPendientes().totalAccionable:0;
   const contador=$("contadorPendientes"), btnPendientes=$("btnPendientesCabecera");
   if(contador){ contador.textContent=totalPendientes; contador.classList.toggle("oculto",!totalPendientes); }
@@ -808,6 +813,7 @@ function pintarTodo(){
   else if(vistaActual==="casas") pintarCasas();
   else if(vistaActual==="pendientes") pintarPendientes();
   else if(vistaActual==="perfil") pintarPerfil();
+  else if(vistaActual==="disponibilidad") pintarDisponibilidad();
   else if(vistaActual==="casa"&&casaAbiertaId&&casaDe(casaAbiertaId)) pintarDetalleCasa(casaAbiertaId);
   aplicarVista();
 }
@@ -821,6 +827,7 @@ function aplicarVista(){
   $("vistaCasas").classList.toggle("oculto",vistaActual!=="casas");
   $("vistaPendientes").classList.toggle("oculto",vistaActual!=="pendientes");
   $("vistaPerfil").classList.toggle("oculto",vistaActual!=="perfil");
+  $("vistaDisponibilidad").classList.toggle("oculto",vistaActual!=="disponibilidad");
   $("vistaCasa").classList.toggle("oculto",!enCasa);
   pintarCabecera();
 }
@@ -830,6 +837,7 @@ function cambiarVista(v){
   else if(v==="casas") pintarCasas();
   else if(v==="pendientes") pintarPendientes();
   else if(v==="perfil") pintarPerfil();
+  else if(v==="disponibilidad") pintarDisponibilidad();
   aplicarVista();
   window.scrollTo({top:0});
 }
@@ -1638,28 +1646,36 @@ function disponibilidadHTML(){
  <summary>Mi disponibilidad para CommonNest</summary>
  <p class="gris">Solo apareces en Servicios · Empleadas de hogar si marcas la casilla. Contacto gratis; no pagas por aparecer ni por conseguir trabajo.</p>
  <form id="formDisponibilidad" class="formulario" novalidate>
+ <label for="dispNombre">Nombre que verá el vecino</label><input id="dispNombre" value="${esc(d.nombre||(perfil&&perfil.full_name)||"")}" autocomplete="name">
  <label for="dispPerfil">Perfil</label><select id="dispPerfil">${DISP_PERFILES.map(p=>`<option ${d.perfil===p?"selected":""}>${p}</option>`).join("")}</select>
  <div class="dias-semana">${dias.map((x,i)=>`<label><input type="checkbox" name="dispDia" value="${x}" ${(d.dias||[]).includes(x)?"checked":""}>${x}</label>`).join("")}</div>
  <label for="dispDesde">Desde</label><input id="dispDesde" type="time" value="${esc(d.desde||"09:00")}">
  <label for="dispHasta">Hasta</label><input id="dispHasta" type="time" value="${esc(d.hasta||"13:00")}">
  <label class="casilla"><input id="dispOptin" type="checkbox" ${d.optin?"checked":""}> Quiero aparecer en CommonNest Servicios</label>
  <div class="acciones"><button type="submit" class="verde crece">Guardar disponibilidad</button></div>
- ${d.optin?`<p class="gris"><strong>Visible:</strong> ${esc(d.perfil||"")} · ${esc((d.dias||[]).join(", "))} · ${esc(d.desde||"")}–${esc(d.hasta||"")}</p>`:""}
+ ${d.optin?`<p class="gris"><strong>Así te verá el vecino en CommonNest:</strong> ${esc(d.nombre||"")} · ${esc(d.perfil||"")} · ${esc((d.dias||[]).join(", "))} · ${esc(d.desde||"")}–${esc(d.hasta||"")}</p>`:""}
  </form></details></div>`;
 }
 function enlazarDisponibilidad(){
  const f=document.getElementById("formDisponibilidad"); if(!f)return;
  f.addEventListener("submit",e=>{e.preventDefault();
   const dias=[...f.querySelectorAll("[name=dispDia]:checked")].map(x=>x.value);
-  const d={perfil:document.getElementById("dispPerfil").value,dias,
+  const d={nombre:document.getElementById("dispNombre").value.trim(),perfil:document.getElementById("dispPerfil").value,dias,
    desde:document.getElementById("dispDesde").value,hasta:document.getElementById("dispHasta").value,
    optin:document.getElementById("dispOptin").checked};
+  if(d.optin&&!d.nombre){mensaje("Escribe el nombre que verá el vecino.");return}
   if(d.optin&&!dias.length){mensaje("Elige al menos un día para aparecer.");return}
   localStorage.setItem("hcp_disponibilidad",JSON.stringify(d));
   mensaje(d.optin?"Disponibilidad guardada: aparecerás en CommonNest.":"Disponibilidad guardada sin aparecer.");
  });
 }
 
+function pintarDisponibilidad(){
+ $("vistaDisponibilidad").innerHTML=`<h2>Disponibilidad</h2>
+ <p class="gris">Pestaña aparte, fuera de ninguna casa. Lo que marques aquí es lo que el vecino ve en CommonNest · Servicios · Empleadas de hogar: tu nombre, perfil y disponibilidad, sin abrir nada más.</p>
+ ${disponibilidadHTML()}`;
+ enlazarDisponibilidad();
+}
 function panelTurnosHTML(ctx){
   const {m,casa,archivada,bloqueada}=ctx;
   const propietario=esPropietario(m), gestiona=puedeGestionar(m);
@@ -1707,7 +1723,6 @@ function panelTurnosHTML(ctx){
       </form>`:""}
       </details>
     </div>`;
-    principal+=disponibilidadHTML();
   }
   const {inicio:iniCalCasa,fin:finCalCasa}=rangoCuadriculaMes();
   const agendaCasa=ocurrenciasAgenda(fechaISO(iniCalCasa),fechaISO(finCalCasa),
@@ -2014,6 +2029,19 @@ function panelLegalHTML(ctx){
       <select id="legalContrato"><option value="indefinido">Indefinido</option><option value="temporal">Temporal</option></select></div>
     </div>
     <div id="legalResultado" style="margin-top:12px"></div>
+    <h3>Nómina mensual y obligaciones</h3>
+    <div class="legal-grid">
+      <div><label for="nominaMes">Mes de la nómina</label><input id="nominaMes" type="month"></div>
+      <div><label for="vacacionesUsadas">Vacaciones usadas (días naturales)</label><input id="vacacionesUsadas" type="number" min="0" max="30" value="0"></div>
+    </div>
+    <div id="nominaResultado" style="margin-top:12px"></div>
+    <div class="acciones"><button type="button" id="btnNominaPDF" class="verde crece">Descargar nómina PDF</button></div>
+    <p class="gris">Recordatorios: paga el neto a fin de mes, entrega la nómina y revisa el cargo de la cuota de Seguridad Social el mes siguiente. Vacaciones: 30 días naturales al año.</p>
+    <div id="avisoCambios"></div>
+    <h3>Gestoría</h3>
+    <label><input id="gestoriaConsentimiento" type="checkbox"> Acepto que se preparen mis datos para pasarlos a la gestoría</label>
+    <div class="acciones"><button type="button" id="btnGestoria" class="secundario crece">Preparar solicitud para gestoría</button></div>
+    <p class="gris">No se envía nada automáticamente. La gestoría hace el alta; HomeControlPro solo prepara la solicitud con tu consentimiento.</p>
     <h3>Alta paso a paso</h3>
     <ol class="legal-pasos">
       <li>Acuerda jornada y salario por escrito. El alta es obligatoria aunque trabaje una hora a la semana, y debe pedirse <strong>antes del primer día</strong> (puedes hacerlo hasta 60 días antes).</li>
@@ -2050,6 +2078,53 @@ function enlazarLegal(ctx){
   };
   [horas,salario,contrato].forEach(el=>{ el.oninput=pintar; el.onchange=pintar; });
   pintar();
+}
+
+function nominaDatos(){
+ const h=parseImporte($("legalHoras").value)||0,s=parseImporte($("legalSalario").value)||0;
+ const r=calculoLegal(h,s,$("legalContrato").value==="temporal");
+ const mes=$("nominaMes").value||new Date().toISOString().slice(0,7);
+ const vac=Math.min(30,Math.max(0,parseImporte($("vacacionesUsadas").value)||0));
+ return {h,s,r,mes,vac,restan:30-vac};
+}
+function pintarNomina(){
+ const d=nominaDatos(),o=$("nominaResultado"); if(!o)return;
+ o.innerHTML=`<div class="legal-res"><div class="fila"><span>Mes</span><strong>${esc(d.mes)}</strong></div>
+ <div class="fila"><span>Salario bruto</span><span>${euros(d.s)}</span></div>
+ <div class="fila"><span>Cuota Seguridad Social empleada</span><span>-${euros(d.r.cuotaTrabajadora)}</span></div>
+ <div class="fila"><span>Neto a pagar</span><strong>${euros(d.r.netoMes)}</strong></div>
+ <div class="fila"><span>Cuota a tu cargo</span><span>${euros(d.r.cuotaEmpleador)}</span></div>
+ <div class="fila"><span>Coste total mes</span><span>${euros(d.r.costeMes)}</span></div>
+ <div class="fila"><span>Vacaciones restantes</span><span>${d.restan} días naturales</span></div></div>`;
+ const prev=JSON.parse(localStorage.getItem("hcp_legal_prev")||"null");
+ $("avisoCambios").innerHTML=prev&&(prev.h!==d.h||prev.s!==d.s)?`<div class="aviso rojo"><strong>Cambio de horas o sueldo:</strong> comunícalo en Import@ss y actualiza contrato y nómina.</div>`:"";
+ localStorage.setItem("hcp_legal_prev",JSON.stringify({h:d.h,s:d.s}));
+}
+function descargarNominaPDF(){
+ try{
+  const d=nominaDatos(); if(!window.jspdf) throw new Error("sin librería");
+  const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
+  doc.setFontSize(16);doc.text("Nómina mensual - empleo de hogar",14,18);
+  doc.setFontSize(11);
+  const lineas=[["Mes",d.mes],["Horas semana",String(d.h)],["Salario bruto",euros(d.s)],["Cuota empleada","-"+euros(d.r.cuotaTrabajadora)],["Neto a pagar",euros(d.r.netoMes)],["Cuota empleador",euros(d.r.cuotaEmpleador)],["Coste total",euros(d.r.costeMes)],["Vacaciones restantes",d.restan+" días naturales"]];
+  lineas.forEach((x,i)=>{doc.text(x[0],14,32+i*9);doc.text(String(x[1]),120,32+i*9);});
+  doc.text("Documento orientativo generado por HomeControlPro.",14,115);
+  doc.save("nomina-"+d.mes+".pdf"); mensaje("Nómina PDF generada.");
+ }catch(e){mensaje("No se ha podido generar la nómina PDF. Vuelve a intentarlo.","error");}
+}
+function enlazarNomina(){
+ if(!$("nominaMes"))return;
+ $("nominaMes").value=new Date().toISOString().slice(0,7);
+ ["legalHoras","legalSalario","legalContrato","nominaMes","vacacionesUsadas"].forEach(id=>{$(id).addEventListener("input",pintarNomina);$(id).addEventListener("change",pintarNomina);});
+ $("btnNominaPDF").onclick=descargarNominaPDF;
+ $("btnGestoria").onclick=()=>{
+  if(!$("gestoriaConsentimiento").checked){mensaje("Marca primero el consentimiento para preparar la solicitud.","error");return;}
+  const d=nominaDatos();
+  const texto=`Solicitud gestoría empleo de hogar\nMes: ${d.mes}\nHoras/semana: ${d.h}\nSalario bruto: ${euros(d.s)}\nNeto: ${euros(d.r.netoMes)}\nCuota total: ${euros(d.r.cuotaTotal)}`;
+  navigator.clipboard&&navigator.clipboard.writeText(texto);
+  mensaje("Solicitud preparada y copiada. No se ha enviado a ninguna gestoría.");
+ };
+ pintarNomina();
 }
 function panelAjustesHTML(ctx){
   const {m,casa,bloqueada}=ctx;
@@ -2123,7 +2198,7 @@ function enlazarCasa(ctx){
   enlazarMesNav(raiz);
   enlazarInvitaciones(raiz,ctx);
   enlazarLegal(ctx);
-  enlazarDisponibilidad();
+  enlazarNomina();
   if($("selectorEmpleada")) $("selectorEmpleada").onchange=()=>{
     empleadaFiltroId=$("selectorEmpleada").value||null;
     const y=window.scrollY; pintarDetalleCasa(m.house_id); window.scrollTo({top:y});
