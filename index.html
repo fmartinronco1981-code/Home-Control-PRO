@@ -1641,7 +1641,10 @@ function exportarRegistroPDF(ctx){
 }
 
 /* Disponibilidad empleada -> CommonNest Servicios (opt-in, local hasta enlace backend) */
-const COMMONNEST_URL=""; /* Rellenar al publicar CommonNest, sin barra final. */
+const COMMONNEST_BACKEND_URL="https://jstyfpoqjfpoanptdalu.supabase.co";
+const COMMONNEST_BACKEND_KEY="sb_publishable_dxh_M8NUmREmgulbSHfaQQ_uUglCFgf"; /* clave pública CommonNest: solo listado urbanizaciones */
+let dispUrbanizaciones=null,dispUrbanizacionesError=false;
+async function cargarUrbanizacionesCommonNest(){if(dispUrbanizaciones)return dispUrbanizaciones;try{const r=await fetch(COMMONNEST_BACKEND_URL+"/rest/v1/rpc/urbanizaciones_disponibles",{method:"POST",headers:{apikey:COMMONNEST_BACKEND_KEY,Authorization:"Bearer "+COMMONNEST_BACKEND_KEY,"Content-Type":"application/json"},body:"{}"});if(!r.ok)throw 0;dispUrbanizaciones=await r.json()}catch(e){dispUrbanizaciones=[];dispUrbanizacionesError=true}return dispUrbanizaciones}
 const DISP_PERFILES=["Limpieza","Cocina","Cuidado de niños","Cuidado de mayores","Plancha","Interna","Por horas"];
 function dispLeer(){try{return JSON.parse(localStorage.getItem("hcp_disponibilidad")||"{}")}catch(e){return{}}}
 function disponibilidadHTML(){
@@ -1651,7 +1654,7 @@ function disponibilidadHTML(){
  <p class="gris">Solo apareces en Servicios · Empleadas de hogar si marcas la casilla. Contacto gratis; no pagas por aparecer ni por conseguir trabajo.</p>
  <form id="formDisponibilidad" class="formulario" novalidate>
  <label for="dispNombre">Nombre que verá el vecino</label><input id="dispNombre" value="${esc(d.nombre||(perfil&&perfil.full_name)||"")}" autocomplete="name">
- <label for="dispComunidad">Comunidad / urbanización donde quieres aparecer</label><input id="dispComunidad" value="${esc(d.comunidad||"")}" placeholder="Ej.: Escalonia 15">
+ <label for="dispComunidad">Urbanización donde quieres aparecer</label><select id="dispComunidad" required><option value="">Cargando urbanizaciones…</option>${d.comunidad_id?`<option value="${esc(d.comunidad_id)}" selected>${esc(d.comunidad||"Urbanización elegida")}</option>`:""}</select><p class="gris" id="dispComunidadAyuda">Elige tu urbanización de la lista de CommonNest.</p>
  <label for="dispPerfil">Perfil</label><select id="dispPerfil">${DISP_PERFILES.map(p=>`<option ${d.perfil===p?"selected":""}>${p}</option>`).join("")}</select>
  <div class="dias-semana">${dias.map((x,i)=>`<label><input type="checkbox" name="dispDia" value="${x}" ${(d.dias||[]).includes(x)?"checked":""}>${x}</label>`).join("")}</div>
  <label for="dispDesde">Desde</label><input id="dispDesde" type="time" value="${esc(d.desde||"09:00")}">
@@ -1663,12 +1666,14 @@ function disponibilidadHTML(){
 }
 function enlazarDisponibilidad(){
  const f=document.getElementById("formDisponibilidad"); if(!f)return;
+ cargarUrbanizacionesCommonNest().then(list=>{const s=document.getElementById("dispComunidad");if(!s)return;const prev=s.value||dispLeer().comunidad_id||"";s.innerHTML='<option value="">Elige una urbanización</option>'+list.map(u=>`<option value="${esc(u.id)}" ${u.id===prev?"selected":""}>${esc(u.name)}</option>`).join("");const a=document.getElementById("dispComunidadAyuda");if(a)a.textContent=dispUrbanizacionesError?"No se ha podido cargar la lista. Inténtalo otra vez en unos minutos.":list.length?"Elige tu urbanización de la lista de CommonNest.":"Todavía no hay urbanizaciones disponibles en CommonNest.";});
  f.addEventListener("submit",e=>{e.preventDefault();
   const dias=[...f.querySelectorAll("[name=dispDia]:checked")].map(x=>x.value);
   const d={nombre:document.getElementById("dispNombre").value.trim(),perfil:document.getElementById("dispPerfil").value,dias,
    desde:document.getElementById("dispDesde").value,hasta:document.getElementById("dispHasta").value,
-   optin:document.getElementById("dispOptin").checked,comunidad:document.getElementById("dispComunidad").value.trim()};
+   optin:document.getElementById("dispOptin").checked,comunidad_id:document.getElementById("dispComunidad").value,comunidad:(document.getElementById("dispComunidad").selectedOptions[0]||{}).textContent?.trim()||""};
   if(d.optin&&!d.nombre){mensaje("Escribe el nombre que verá el vecino.");return}
+  if(d.optin&&!d.comunidad_id){mensaje("Elige una urbanización de la lista.");return}
   if(d.optin&&!dias.length){mensaje("Elige al menos un día para aparecer.");return}
   localStorage.setItem("hcp_disponibilidad",JSON.stringify(d));
   guardarDisponibilidadBackend(d);
@@ -1679,7 +1684,7 @@ async function guardarDisponibilidadBackend(d){
  if(!sb||!usuario){mensaje("Disponibilidad guardada en este dispositivo (modo temporal). Entra con tu cuenta para publicarla en CommonNest.");return}
  try{
   const r=await sb.from("disponibilidad_commonnest").upsert({user_id:usuario.id,nombre:d.nombre,perfil:d.perfil,
-   dias:d.dias.join(", "),desde:d.desde,hasta:d.hasta,comunidad:d.comunidad,optin:d.optin,updated_at:new Date().toISOString()});
+   dias:d.dias.join(", "),desde:d.desde,hasta:d.hasta,comunidad:d.comunidad,comunidad_id:d.comunidad_id||null,optin:d.optin,updated_at:new Date().toISOString()});
   if(r.error)throw r.error;
   mensaje(d.optin?"Disponibilidad publicada: aparecerás en CommonNest Servicios.":"Disponibilidad guardada sin aparecer en CommonNest.");
  }catch(e){mensaje("Guardada en el dispositivo; no se pudo publicar todavía. Revisa la migración de disponibilidad.");}
