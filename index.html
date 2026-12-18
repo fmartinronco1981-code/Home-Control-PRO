@@ -276,8 +276,6 @@ details.desplegable{margin-top:12px}details.desplegable>summary{cursor:pointer;f
     </div>
     <div class="centro"><button id="btnRecuperar" type="button" class="enlace">He olvidado mi contraseña</button></div>
     <div class="acciones">
-      <button id="btnTemporalPropietario" type="button" class="secundario crece">Entrar como propietario (temporal)</button>
-      <button id="btnTemporalEmpleada" type="button" class="secundario crece">Entrar como empleada (temporal)</button>
     </div>
   </form>
   <form id="formNuevaClave" class="oculto" novalidate>
@@ -876,7 +874,7 @@ async function cambiarMes(delta,boton){
 function mesNavHTML(){
   return `<div class="mes-nav">
     <button type="button" data-mes="-1" class="secundario" aria-label="Mes anterior">◀</button>
-    <h3>${esc(mesVisible.toLocaleDateString("es-ES",{month:"long",year:"numeric"}))}</h3>
+    <h3>${esc((()=>{const x=mesVisible.toLocaleDateString("es-ES",{month:"long",year:"numeric"});return x.charAt(0).toUpperCase()+x.slice(1)})())}</h3>
     <button type="button" data-mes="1" class="secundario" aria-label="Mes siguiente">▶</button>
     <button type="button" data-mes-hoy class="secundario">Hoy</button></div>`;
 }
@@ -1571,7 +1569,7 @@ async function avisarSolape(houseId,empleadaId,inicio,fin,excluirId){
 function exportarRegistroPDF(ctx){
   if(!esPropietario(ctx.m)){ mensaje("El registro solo lo puede exportar el propietario.","error"); return; }
   const delMes=turnosDelMesVisible(ctx.vista).slice().sort((a,b)=>new Date(a.start_at)-new Date(b.start_at));
-  const mesTexto=mesVisible.toLocaleDateString("es-ES",{month:"long",year:"numeric"});
+  const mesTexto=(()=>{const x=mesVisible.toLocaleDateString("es-ES",{month:"long",year:"numeric"});return x.charAt(0).toUpperCase()+x.slice(1)})();
   const mesArchivo=mesVisible.getFullYear()+"-"+pad2(mesVisible.getMonth()+1);
   const empleada=empleadaFiltroId?nombrePersona(ctx.m.house_id,empleadaFiltroId):"Todas las empleadas";
   const totalHoras=delMes.reduce((sum,t)=>sum+horasTurno(t),0);
@@ -1916,7 +1914,7 @@ function panelMesPagoHTML(ctx){
   const pagadoMes=sumaCentimos(pagosMes.filter(p=>p.status==="paid"))/100;
   const pendienteConfirmacionMes=sumaCentimos(pagosMes.filter(pagoPendienteConfirmacion))/100;
   const falta=Math.max(0,centimos(stats.importe)-centimos(pagadoMes))/100;
-  const mesTexto=mesVisible.toLocaleDateString("es-ES",{month:"long",year:"numeric"});
+  const mesTexto=(()=>{const x=mesVisible.toLocaleDateString("es-ES",{month:"long",year:"numeric"});return x.charAt(0).toUpperCase()+x.slice(1)})();
   const nombreEmpleada=empleadaId?nombrePersona(m.house_id,empleadaId):"";
   const pagoMesCompleto=pagosMes.some(p=>p.status==="paid"&&/^(Pago|Cobro) del mes /.test(p.notes||""));
   const diferencia=(centimos(stats.importe)-centimos(pagadoMes))/100;
@@ -1999,7 +1997,7 @@ function panelMesPagoHTML(ctx){
         </button>
         ${pagosRegistradosAbierto?meses.map(([clave,listaMes])=>{
           const fechaMes=parseFechaLocal(clave+"-01");
-          const nombreMes=fechaMes?fechaMes.toLocaleDateString("es-ES",{month:"long",year:"numeric"}):clave;
+          const nombreMes=fechaMes?(()=>{const x=fechaMes.toLocaleDateString("es-ES",{month:"long",year:"numeric"});return x.charAt(0).toUpperCase()+x.slice(1)})():clave;
           const totalMes=sumaCentimos(listaMes)/100;
           const abierto=mesPagosAbierto===clave;
           return `<button type="button" data-mes-pagos="${esc(clave)}" class="secundario mes-pagos-cab" aria-expanded="${abierto}">
@@ -2468,7 +2466,7 @@ function enlazarCasa(ctx){
     const pagadoMes=sumaCentimos(pagosMes.filter(p=>p.status==="paid"))/100;
     const falta=Math.max(0,centimos(stats.importe)-centimos(pagadoMes))/100;
     if(!(falta>0)) throw new Error("Este mes ya está "+(propietario?"pagado":"cobrado")+".");
-    const mesTexto=mesVisible.toLocaleDateString("es-ES",{month:"long",year:"numeric"});
+    const mesTexto=(()=>{const x=mesVisible.toLocaleDateString("es-ES",{month:"long",year:"numeric"});return x.charAt(0).toUpperCase()+x.slice(1)})();
     const quien=propietario?" a "+nombrePersona(m.house_id,empleadaId):"";
     if(!await dialogoConfirmar("¿Registrar el "+(propietario?"pago":"cobro")+" de "+euros(falta)+quien+" de "+mesTexto+"?\n\n"
       +(propietario
@@ -2694,8 +2692,6 @@ function entrarTemporal(rol){
   pintarTodo(); window.scrollTo({top:0});
   mensaje("Modo temporal de prueba: datos de ejemplo, no se guarda nada.");
 }
-$("btnTemporalPropietario").onclick=()=>entrarTemporal("owner");
-$("btnTemporalEmpleada").onclick=()=>entrarTemporal("employee");
 async function iniciar(){
   guardarInvitacionDeUrl();
   if(location.hash.includes("type=recovery")) recuperandoClave=true;
@@ -2706,7 +2702,7 @@ async function iniciar(){
     return;
   }
   sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{
-    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"homecontrolpro-auth"}
   });
   sb.auth.onAuthStateChange(async(evento,session)=>{
     if(evento==="PASSWORD_RECOVERY"){
