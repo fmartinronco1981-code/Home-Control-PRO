@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#073763">
+<title>HomeControl Pro</title>
+<link rel="manifest" href='data:application/manifest+json,{"name":"HomeControl Pro","short_name":"HomeControl","start_url":".","display":"standalone","background_color":"#e3ebf5","theme_color":"#073763","icons":[]}'>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header class="cabecera" id="cabeceraPrincipal">
+  <div class="cabecera-interior">
+    <div class="cabecera-fila">
+      <button id="btnAtras" class="btn-atras oculto" aria-label="Atrás">←</button>
+      <div class="marca"><h1>HomeControl Pro</h1><p id="subtituloCabecera"></p></div>
+      <button id="btnPerfilCabecera" class="btn-perfil oculto">Perfil</button>
+      <button id="btnSalir" class="btn-cerrar-sesion oculto">Cerrar sesión</button>
+    </div>
+    <nav class="cabecera-nav oculto" id="cabeceraNav" aria-label="Secciones">
+      <button data-vista="calendario">Calendario</button>
+      <button data-vista="casas">Casas</button>
+      <button data-vista="pendientes" id="btnPendientesCabecera">Pendientes<span id="contadorPendientes" class="contador-pendientes oculto">0</span></button>
+      <button data-vista="disponibilidad" id="btnDisponibilidadCabecera"><svg class="logo-commonnest" viewBox="0 0 64 64" role="img" aria-label="CommonNest"><defs><linearGradient id="cnHcp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1663b8"/><stop offset="1" stop-color="#159a7c"/></linearGradient></defs><path d="M32 3 57 17.5v29L32 61 7 46.5v-29Z" fill="url(#cnHcp)" stroke-linejoin="round"/><path d="M13 34 20 27l7 7v9H13Z" fill="#fff" opacity=".82"/><path d="M37 34 44 27l7 7v9H37Z" fill="#fff" opacity=".82"/><path d="M23 32 32 22l9 10v13H23Z" fill="#fff"/><path d="M29 45v-7a3 3 0 0 1 6 0v7Z" fill="#f28c28"/><path d="M13 47Q32 59 51 47" fill="none" stroke="#ffa64d" stroke-width="4" stroke-linecap="round"/><path d="M19 52Q32 59 45 52" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>Disponibilidad para CommonNest</button>
+    </nav>
+  </div>
+</header>
+<main>
+<div id="mensaje"></div>
+
+<section id="pantallaLogin" class="tarjeta">
+  <h2 id="tituloLogin">Entrar</h2>
+  <p class="gris">Turnos, tareas y pagos de la casa, compartidos entre propietario y empleada.</p>
+  <div id="avisoInvitacionLogin" class="aviso oculto">Tienes una invitación guardada. Entra o crea tu usuario y la podrás aceptar en un toque.</div>
+  <form id="formLogin" novalidate>
+    <div id="camposRegistro" class="oculto">
+      <label for="nombre">Nombre</label><input id="nombre" autocomplete="name">
+      <label for="movil">Móvil</label><input id="movil" autocomplete="tel" inputmode="tel">
+    </div>
+    <label for="correo">Correo</label><input id="correo" type="email" autocomplete="email" required>
+    <label for="clave">Contraseña</label><input id="clave" type="password" autocomplete="current-password" required>
+    <div class="acciones">
+      <button id="btnEntrar" type="submit" class="crece">Entrar</button>
+      <button id="btnRegistro" type="button" class="secundario">Crear usuario nuevo</button>
+    </div>
+    <div class="centro"><button id="btnRecuperar" type="button" class="enlace">He olvidado mi contraseña</button></div>
+    <div class="acciones">
+      <button id="btnTemporalPropietario" type="button" class="secundario crece">Entrar como propietario (temporal)</button>
+      <button id="btnTemporalEmpleada" type="button" class="secundario crece">Entrar como empleada (temporal)</button>
+    </div>
+  </form>
+  <form id="formNuevaClave" class="oculto" novalidate>
+    <p>Escribe tu contraseña nueva para terminar de recuperarla.</p>
+    <label for="claveNueva">Contraseña nueva</label><input id="claveNueva" type="password" autocomplete="new-password" minlength="10" required>
+    <div class="acciones"><button type="submit" class="crece">Guardar contraseña nueva</button></div>
+  </form>
+  <p class="gris centro"><button type="button" class="btn-ayuda" data-ayuda="No eliges rol al registrarte: en cada casa eres propietario o empleada según la invitación o la casa que crees." aria-label="Cómo funciona">?</button></p>
+</section>
+
+<section id="pantallaApp" class="oculto">
+  <div id="invitacionPendiente"></div>
+  <section id="vistaCalendario" class="tarjeta oculto"></section>
+  <section id="vistaCasas" class="oculto"></section>
+  <section id="vistaPendientes" class="oculto"></section>
+  <section id="vistaPerfil" class="tarjeta oculto"></section>
+  <section id="vistaDisponibilidad" class="oculto"></section>
+  <section id="vistaCasa" class="oculto"></section>
+</section>
+<p class="pie">HomeControl Pro · v16</p>
+<dialog id="dialogoConfirmar" aria-labelledby="dialogoTexto">
+  <form method="dialog" id="formDialogo">
+    <p id="dialogoTexto"></p>
+    <div id="dialogoCampo" class="oculto"><label for="dialogoEntrada">Motivo</label><input id="dialogoEntrada" autocomplete="off"></div>
+    <div class="acciones"><button type="button" id="dialogoCancelar" class="secundario crece">Cancelar</button><button type="submit" id="dialogoAceptar" class="crece">Confirmar</button></div>
+  </form>
+</dialog>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/core.js"></script>
+<script src="js/datos.js"></script>
+<script src="js/calendario.js"></script>
+<script src="js/pendientes.js"></script>
+<script src="js/pagos.js"></script>
+<script src="js/casa.js"></script>
+<script src="js/disponibilidad.js"></script>
+<script src="js/paneles.js"></script>
+<script src="js/legal.js"></script>
+<script src="js/ajustes.js"></script>
+<script src="js/arranque.js"></script>
+</body>
+</html>
