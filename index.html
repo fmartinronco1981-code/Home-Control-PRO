@@ -270,6 +270,10 @@ details.desplegable{margin-top:12px}details.desplegable>summary{cursor:pointer;f
       <button id="btnRegistro" type="button" class="secundario">Crear usuario nuevo</button>
     </div>
     <div class="centro"><button id="btnRecuperar" type="button" class="enlace">He olvidado mi contraseña</button></div>
+    <div class="acciones">
+      <button id="btnTemporalPropietario" type="button" class="secundario crece">Entrar como propietario (temporal)</button>
+      <button id="btnTemporalEmpleada" type="button" class="secundario crece">Entrar como empleada (temporal)</button>
+    </div>
   </form>
   <form id="formNuevaClave" class="oculto" novalidate>
     <p>Escribe tu contraseña nueva para terminar de recuperarla.</p>
@@ -344,6 +348,7 @@ function parseImporte(v){
 
 /* ---------- Estado ---------- */
 let sb=null, usuario=null, perfil=null, usuarioCargadoId=null, recuperandoClave=false;
+let accesoTemporal=false; /* TEMPORAL: quitar botones de prueba antes del lanzamiento oficial */
 let membresias=[], membresiasArchivadas=[], miembrosPorCasa={}, turnos=[], turnosArchivados=[], turnosExtra={};
 let turnoAbiertoPropio=null, pagos=[], peticiones=[], tareas=[], invitaciones=[], turnosPendientes=[];
 let tarifasPendientes=[], horarios=[], resolucionesAgenda=[], turnosAgendaCheck=[];
@@ -550,6 +555,7 @@ function rangoCuadriculaMes(){
   return {inicio,fin};
 }
 async function cargarDatos(){
+  if(accesoTemporal) return; /* TEMPORAL: la prueba no lee ni escribe datos reales */
   versionDatos++; cachePendientes=null; cacheAgenda.clear();
   const [p,m]=await Promise.all([
     sb.from("profiles").select("*").eq("id",usuario.id).maybeSingle(),
@@ -1621,6 +1627,39 @@ function exportarRegistroPDF(ctx){
     }
   }
 }
+
+/* Disponibilidad empleada -> CommonNest Servicios (opt-in, local hasta enlace backend) */
+const COMMONNEST_URL=""; /* Rellenar al publicar CommonNest, sin barra final. */
+const DISP_PERFILES=["Limpieza","Cocina","Cuidado de niños","Cuidado de mayores","Plancha","Interna","Por horas"];
+function dispLeer(){try{return JSON.parse(localStorage.getItem("hcp_disponibilidad")||"{}")}catch(e){return{}}}
+function disponibilidadHTML(){
+ const d=dispLeer(), dias=["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
+ return `<div class="tarjeta bloque-principal"><details class="desplegable" open>
+ <summary>Mi disponibilidad para CommonNest</summary>
+ <p class="gris">Solo apareces en Servicios · Empleadas de hogar si marcas la casilla. Contacto gratis; no pagas por aparecer ni por conseguir trabajo.</p>
+ <form id="formDisponibilidad" class="formulario" novalidate>
+ <label for="dispPerfil">Perfil</label><select id="dispPerfil">${DISP_PERFILES.map(p=>`<option ${d.perfil===p?"selected":""}>${p}</option>`).join("")}</select>
+ <div class="dias-semana">${dias.map((x,i)=>`<label><input type="checkbox" name="dispDia" value="${x}" ${(d.dias||[]).includes(x)?"checked":""}>${x}</label>`).join("")}</div>
+ <label for="dispDesde">Desde</label><input id="dispDesde" type="time" value="${esc(d.desde||"09:00")}">
+ <label for="dispHasta">Hasta</label><input id="dispHasta" type="time" value="${esc(d.hasta||"13:00")}">
+ <label class="casilla"><input id="dispOptin" type="checkbox" ${d.optin?"checked":""}> Quiero aparecer en CommonNest Servicios</label>
+ <div class="acciones"><button type="submit" class="verde crece">Guardar disponibilidad</button></div>
+ ${d.optin?`<p class="gris"><strong>Visible:</strong> ${esc(d.perfil||"")} · ${esc((d.dias||[]).join(", "))} · ${esc(d.desde||"")}–${esc(d.hasta||"")}</p>`:""}
+ </form></details></div>`;
+}
+function enlazarDisponibilidad(){
+ const f=document.getElementById("formDisponibilidad"); if(!f)return;
+ f.addEventListener("submit",e=>{e.preventDefault();
+  const dias=[...f.querySelectorAll("[name=dispDia]:checked")].map(x=>x.value);
+  const d={perfil:document.getElementById("dispPerfil").value,dias,
+   desde:document.getElementById("dispDesde").value,hasta:document.getElementById("dispHasta").value,
+   optin:document.getElementById("dispOptin").checked};
+  if(d.optin&&!dias.length){mensaje("Elige al menos un día para aparecer.");return}
+  localStorage.setItem("hcp_disponibilidad",JSON.stringify(d));
+  mensaje(d.optin?"Disponibilidad guardada: aparecerás en CommonNest.":"Disponibilidad guardada sin aparecer.");
+ });
+}
+
 function panelTurnosHTML(ctx){
   const {m,casa,archivada,bloqueada}=ctx;
   const propietario=esPropietario(m), gestiona=puedeGestionar(m);
@@ -1668,6 +1707,7 @@ function panelTurnosHTML(ctx){
       </form>`:""}
       </details>
     </div>`;
+    principal+=disponibilidadHTML();
   }
   const {inicio:iniCalCasa,fin:finCalCasa}=rangoCuadriculaMes();
   const agendaCasa=ocurrenciasAgenda(fechaISO(iniCalCasa),fechaISO(finCalCasa),
@@ -2083,6 +2123,7 @@ function enlazarCasa(ctx){
   enlazarMesNav(raiz);
   enlazarInvitaciones(raiz,ctx);
   enlazarLegal(ctx);
+  enlazarDisponibilidad();
   if($("selectorEmpleada")) $("selectorEmpleada").onchange=()=>{
     empleadaFiltroId=$("selectorEmpleada").value||null;
     const y=window.scrollY; pintarDetalleCasa(m.house_id); window.scrollTo({top:y});
@@ -2465,6 +2506,7 @@ $("btnAtras").onclick=()=>{
   }
 };
 $("btnSalir").onclick=e=>accion("salir",async()=>{
+  if(accesoTemporal){ accesoTemporal=false; usuario=null; perfil=null; casaAbiertaId=null; mostrarLogin(); mensaje("Prueba temporal cerrada."); return; }
   if(!await dialogoConfirmar("¿Cerrar sesión?")) return;
   casaAbiertaId=null; usuarioCargadoId=null;
   if(temporizadorDentro){ clearInterval(temporizadorDentro); temporizadorDentro=null; }
@@ -2529,6 +2571,37 @@ $("formNuevaClave").onsubmit=e=>{
     mensaje("Contraseña cambiada. Ya estás dentro.");
   },e.submitter);
 };
+/* TEMPORAL: acceso de prueba local, sin contraseña y sin datos reales.
+   Quitar este bloque y los dos botones del login antes del lanzamiento oficial. */
+function entrarTemporal(rol){
+  const hoy=new Date(); hoy.setHours(9,0,0,0);
+  const fin=new Date(hoy); fin.setHours(13,0,0,0);
+  const prueba=new Date(); prueba.setDate(prueba.getDate()+30);
+  const casa={id:"temporal-casa",name:"Casa de ejemplo (temporal)",house_type:"owner_managed",
+    default_hourly_rate:12,subscription_status:"trialing",trial_ends_at:prueba.toISOString(),archived_at:null};
+  const yo={id:"temporal-"+rol,email:"temporal@ejemplo.local"};
+  accesoTemporal=true; usuario=yo; usuarioCargadoId=yo.id;
+  perfil={full_name:rol==="owner"?"Propietario (temporal)":"Empleada (temporal)",phone:""};
+  membresias=[{house_id:casa.id,user_id:yo.id,role:rol,color:"#2563eb",status:"active",
+    display_name:perfil.full_name,hourly_rate:12,houses:casa}];
+  membresiasArchivadas=[];
+  miembrosPorCasa={[casa.id]:[
+    {house_id:casa.id,user_id:"temporal-propietario",role:"owner",status:"active",display_name:"Propietario (temporal)",hourly_rate:12,profiles:{full_name:"Propietario (temporal)",phone:""}},
+    {house_id:casa.id,user_id:"temporal-empleada",role:"employee",status:"active",display_name:"Empleada (temporal)",hourly_rate:12,profiles:{full_name:"Empleada (temporal)",phone:""}}
+  ]};
+  turnos=[{id:"temporal-turno",house_id:casa.id,employee_user_id:"temporal-empleada",
+    start_at:hoy.toISOString(),end_at:fin.toISOString(),hourly_rate:12,status:"confirmed",deleted_at:null}];
+  turnosArchivados=[]; turnosExtra={}; turnoAbiertoPropio=null; pagos=[]; peticiones=[]; tareas=[];
+  invitaciones=[]; turnosPendientes=[]; tarifasPendientes=[]; horarios=[]; resolucionesAgenda=[];
+  turnosAgendaCheck=[]; cachePendientes=null; cacheAgenda.clear(); versionDatos++;
+  casaAbiertaId=null; vistaActual="calendario"; diaGeneral=hoyISO(); diaCasa=hoyISO();
+  $("pantallaLogin").classList.add("oculto");
+  $("pantallaApp").classList.remove("oculto");
+  pintarTodo(); window.scrollTo({top:0});
+  mensaje("Modo temporal de prueba: datos de ejemplo, no se guarda nada.");
+}
+$("btnTemporalPropietario").onclick=()=>entrarTemporal("owner");
+$("btnTemporalEmpleada").onclick=()=>entrarTemporal("employee");
 async function iniciar(){
   guardarInvitacionDeUrl();
   if(location.hash.includes("type=recovery")) recuperandoClave=true;
@@ -2550,6 +2623,7 @@ async function iniciar(){
     }
     const nuevoUsuario=session?session.user:null;
     if(!nuevoUsuario){
+      if(accesoTemporal) return; /* TEMPORAL */
       usuario=null; usuarioCargadoId=null;
       if(!recuperandoClave) mostrarLogin();
       return;
