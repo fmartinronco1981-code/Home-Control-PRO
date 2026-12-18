@@ -676,7 +676,7 @@ function estadoSuscripcion(casa){
   if(estado==="active"||estado==="activa") return {texto:"Suscripción activa"+(fin?" hasta el "+fechaCorta(fin):""),bloqueada:false};
   if(estado==="trialing"||estado==="trial"||estado==="en_prueba"||estado==="prueba"){
     if(finPrueba && finPrueba<new Date()) return {texto:"En prueba hasta el "+fechaCorta(finPrueba)+" · prueba caducada",bloqueada:true};
-    return {texto:"En prueba hasta el "+(finPrueba?fechaCorta(finPrueba):"—"),bloqueada:false};
+    return {texto:"Prueba gratis hasta el "+(finPrueba?fechaCorta(finPrueba):"—")+" · después 39 €/año por casa",bloqueada:false};
   }
   if(estado==="past_due") return {texto:"Suscripción con pago pendiente",bloqueada:true};
   if(estado==="canceled"||estado==="cancelled"||estado==="cancelada") return {texto:"Suscripción cancelada"+(fin?" · hasta el "+fechaCorta(fin):""),bloqueada:true};
@@ -767,7 +767,7 @@ function ocurrenciasAgenda(inicioISO,finISO,filtro){
 function agendaPendiente(){
   const ayer=new Date(); ayer.setDate(ayer.getDate()-1);
   const desde=new Date(); desde.setDate(desde.getDate()-370);
-  return ocurrenciasAgenda(fechaISO(desde),fechaISO(ayer),{soloMias:true});
+  return ocurrenciasAgenda(fechaISO(desde),fechaISO(ayer),{});
 }
 function agendaItemHTML(o,mostrarCasa){
   return `<div class="turno agenda-item" style="border-left-color:${esc(colorCasa(o.house_id))};background:${esc(colorSuave(colorCasa(o.house_id),.10))}">
@@ -792,7 +792,7 @@ function pintarCabecera(){
   const hayAtras=dentro&&(vistaActual==="casa"||vistaActual==="perfil");
   $("btnAtras").classList.toggle("oculto",!hayAtras);
   const abierta=casaAbiertaId&&vistaActual==="casa"?casaDe(casaAbiertaId):null;
-  $("subtituloCabecera").textContent=abierta
+  $("subtituloCabecera").textContent=accesoTemporal?"Modo prueba · datos de ejemplo":abierta
     ? abierta.houses.name
     : vistaActual==="perfil" ? "Mi perfil"
     : vistaActual==="pendientes" ? "Pendientes"
@@ -1147,7 +1147,7 @@ function listaPendientes(){
       accionable:!esPropietario(o.m)&&o.x.employee_user_id===usuario.id}))
     .sort((a,b)=>new Date(a.x.created_at)-new Date(b.x.created_at));
   const agenda=agendaPendiente()
-    .filter(o=>activas.has(o.house_id))
+    .filter(o=>activas.has(o.house_id)&&(esPropietario(activas.get(o.house_id))||o.employee_user_id===usuario.id))
     .map(o=>({...o,m:activas.get(o.house_id),bloqueada:bloqueadaDe(activas.get(o.house_id))}));
   const accionables=[...correcciones,...pagosPendientes,...turnosPend,...tarifas].filter(x=>x.accionable&&!x.bloqueada).length
     +agenda.filter(x=>!x.bloqueada).length;
@@ -1672,7 +1672,7 @@ function dispRecoger(){
 }
 function enlazarDisponibilidad(){
  const f=document.getElementById("formDisponibilidad"); if(!f)return;
- cargarUrbanizacionesCommonNest().then(list=>{const s=document.getElementById("dispComunidad");if(!s)return;const prev=s.value||dispLeer().comunidad_id||"";s.innerHTML='<option value="">Elige una urbanización</option>'+list.map(u=>`<option value="${esc(u.id)}" ${u.id===prev?"selected":""}>${esc(u.name)}</option>`).join("");const a=document.getElementById("dispComunidadAyuda");if(a)a.textContent=dispUrbanizacionesError?"No se ha podido cargar la lista. Inténtalo otra vez en unos minutos.":list.length?"Elige tu urbanización de la lista de CommonNest.":"Todavía no hay urbanizaciones disponibles en CommonNest.";});
+ (accesoTemporal?Promise.resolve([{id:"demo-urbanizacion",name:"Urbanización de ejemplo"}]):cargarUrbanizacionesCommonNest()).then(list=>{const s=document.getElementById("dispComunidad");if(!s)return;const prev=s.value||dispLeer().comunidad_id||"";s.innerHTML='<option value="">Elige una urbanización</option>'+list.map(u=>`<option value="${esc(u.id)}" ${u.id===prev?"selected":""}>${esc(u.name)}</option>`).join("");const a=document.getElementById("dispComunidadAyuda");if(a)a.textContent=dispUrbanizacionesError?"No se ha podido cargar la lista. Inténtalo otra vez en unos minutos.":list.length?"Elige tu urbanización de la lista de CommonNest.":"Todavía no hay urbanizaciones disponibles en CommonNest.";});
  document.getElementById("btnDispAnadirTurno").onclick=()=>{const d=dispRecoger();d.turnos.push({dias:[],desde:"16:00",hasta:"20:00"});localStorage.setItem("hcp_disponibilidad",JSON.stringify(d));pintarDisponibilidad()};
  f.querySelectorAll("[data-disp-quitar]").forEach(b=>b.onclick=()=>{const d=dispRecoger();d.turnos.splice(+b.dataset.dispQuitar,1);localStorage.setItem("hcp_disponibilidad",JSON.stringify(d));pintarDisponibilidad()});
  f.addEventListener("submit",e=>{e.preventDefault();const d=dispRecoger();
@@ -1683,6 +1683,7 @@ function enlazarDisponibilidad(){
   localStorage.setItem("hcp_disponibilidad",JSON.stringify(d));guardarDisponibilidadBackend(d);});
 }
 async function guardarDisponibilidadBackend(d){
+ if(accesoTemporal)return mensaje("Modo prueba: disponibilidad de ejemplo, no se publica nada.");
  if(!sb)return mensaje("Guardada en este dispositivo; no se pudo publicar todavía.");
  let token=localStorage.getItem("hcp_disp_token");if(!token){token=crypto.randomUUID();localStorage.setItem("hcp_disp_token",token)}
  try{
@@ -2032,16 +2033,17 @@ function calculoLegal(horasSemana,salarioMes12,temporal){
     costeMes:salarioMes12+cuotaEmpleador,netoMes:salarioMes12-cuotaTrabajadora,minimoMes,
     bajoMinimo:salarioMes12<minimoMes-0.01};
 }
+function horasSemanalesHorario(houseId,employeeId){let min=0;horarios.filter(h=>h.house_id===houseId&&h.employee_user_id===employeeId).forEach(h=>{const a=String(h.start_time||"").split(":").map(Number),b=String(h.end_time||"").split(":").map(Number);const d=Math.max(0,(b[0]*60+(b[1]||0))-(a[0]*60+(a[1]||0)));min+=d*((h.weekdays||[]).length||0)});return min?Math.round(min/60*10)/10:10}
 function panelLegalHTML(ctx){
   const empleada=ctx.empleadas.find(x=>x.user_id===empleadaFiltroId)||ctx.empleadas[0];
   const tarifa=empleada?tarifaEfectiva(empleada,ctx.casa):0;
-  const salarioSugerido=tarifa?Math.round(tarifa*10*52/12):400;
+  const horasSugeridas=empleada?horasSemanalesHorario(ctx.casa.id,empleada.user_id):10;const salarioSugerido=tarifa?Math.round(tarifa*horasSugeridas*52/12):400;
   return `<div class="tarjeta">
     <h3>Todo legal: cuánto cuesta tenerla de alta</h3>
     <p class="gris">Simula el coste real con Seguridad Social antes de contratar. Cálculo orientativo con los tramos de 2026; el recibo oficial lo calcula la Tesorería y se domicilia el mes siguiente.</p>
     <div class="legal-grid">
       <div><label for="legalHoras">Horas a la semana</label>
-      <input id="legalHoras" type="number" min="1" max="40" step="0.5" inputmode="decimal" value="10"></div>
+      <input id="legalHoras" type="number" min="1" max="40" step="0.5" inputmode="decimal" value="${horasSugeridas}"></div>
       <div><label for="legalSalario">Salario bruto al mes (€, pagas extra incluidas)</label>
       <input id="legalSalario" type="number" min="0" step="1" inputmode="decimal" value="${salarioSugerido}"></div>
       <div><label for="legalContrato">Tipo de contrato</label>
@@ -2089,7 +2091,7 @@ function enlazarLegal(ctx){
       <div class="fila"><span>Su parte de cotización (se descuenta de la nómina)</span><span>${euros(r.cuotaTrabajadora)}</span></div>
       <div class="fila"><span>Ella cobra neto</span><strong>${euros(r.netoMes)}</strong></div>
       <div class="fila"><span>Coste total para ti al mes</span><span class="legal-total">${euros(r.costeMes)}</span></div>
-      <div class="fila"><span>Coste total al año</span><span>${euros(r.costeMes*12)}</span></div>
+      <div class="fila"><span>Coste total al año</span><span>${euros(Math.round(r.costeMes*100)/100*12)}</span></div>
       <div class="fila"><span>La hora te sale a (con Seguridad Social)</span><strong>${euros(r.costeMes/(h*52/12))}/h</strong></div>
       <div class="fila"><span>Salario bruto por hora</span><span>${euros(s/(h*52/12))}/h</span></div>
       <div class="fila"><span>Ella cobra neto por hora</span><span>${euros(r.netoMes/(h*52/12))}/h</span></div>
@@ -2580,6 +2582,7 @@ function enlazarCasa(ctx){
 
 /* ---------- Entrada, registro y recuperación de contraseña ---------- */
 function mostrarLogin(){
+  vistaActual="calendario"; vistaAnterior="calendario";
   $("pantallaLogin").classList.remove("oculto");
   $("pantallaApp").classList.add("oculto");
   $("avisoInvitacionLogin").classList.toggle("oculto",!invitacionGuardada());
@@ -2600,9 +2603,9 @@ $("btnAtras").onclick=()=>{
   }
 };
 $("btnSalir").onclick=e=>accion("salir",async()=>{
-  if(accesoTemporal){ accesoTemporal=false; usuario=null; perfil=null; casaAbiertaId=null; mostrarLogin(); mensaje("Prueba temporal cerrada."); return; }
+  if(accesoTemporal){ accesoTemporal=false; usuario=null; perfil=null; casaAbiertaId=null; vistaActual="calendario"; vistaAnterior="calendario"; pestanaCasa="turnos"; mostrarLogin(); mensaje("Prueba temporal cerrada."); return; }
   if(!await dialogoConfirmar("¿Cerrar sesión?")) return;
-  casaAbiertaId=null; usuarioCargadoId=null;
+  casaAbiertaId=null; usuarioCargadoId=null; vistaActual="calendario"; vistaAnterior="calendario"; pestanaCasa="turnos";
   if(temporizadorDentro){ clearInterval(temporizadorDentro); temporizadorDentro=null; }
   await sb.auth.signOut();
   usuario=null; perfil=null;
