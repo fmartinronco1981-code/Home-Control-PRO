@@ -233,6 +233,15 @@ details.desplegable{margin-top:12px}details.desplegable>summary{cursor:pointer;f
 }
 @media(max-width:360px){.cabecera-nav{gap:4px}.cabecera-nav button{font-size:12px;padding:8px 3px}.contador-pendientes{min-width:20px;height:20px;font-size:11.5px}}
 @media(max-width:390px){.selector-empleada{gap:8px;padding:10px}.marca h1{font-size:17px}.btn-cerrar-sesion{font-size:12.5px;padding:8px 9px}.cabecera-nav button{font-size:13px;padding:8px 4px}.contador-pendientes{min-width:21px;height:21px;margin-left:3px;padding:0 5px}}
+
+/* v17 */
+.temporal{margin-top:16px;padding-top:14px;border-top:1px solid var(--borde)}
+.temporal .acciones{flex-wrap:wrap}.demo-banner{background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:12px;padding:10px 12px;font-weight:800;margin:0 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.chip{border:1px solid #b9d2e8;background:#fff;color:var(--principal-oscuro);border-radius:999px;padding:9px 13px;min-height:44px;box-shadow:var(--sombra-sm)}
+.chip.activa{background:linear-gradient(180deg,var(--principal-claro),var(--principal-oscuro));color:#fff;font-weight:900}
+.rejilla2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tarjeta-mini{background:linear-gradient(180deg,#fff,#f3f8fd);border:1px solid var(--borde);border-radius:var(--radio);padding:13px;box-shadow:var(--sombra-sm)}
+.casilla{display:flex;gap:10px;align-items:flex-start;margin:12px 0}.casilla input{width:22px;height:22px;flex:0 0 auto;margin-top:2px}
+@media(max-width:640px){.rejilla2{grid-template-columns:1fr}.temporal .acciones button{flex:1 1 100%}}
 </style>
 </head>
 <body>
@@ -271,6 +280,9 @@ details.desplegable{margin-top:12px}details.desplegable>summary{cursor:pointer;f
     </div>
     <div class="centro"><button id="btnRecuperar" type="button" class="enlace">He olvidado mi contraseña</button></div>
   </form>
+  <div class="temporal"><p class="gris centro"><strong>Prueba sin contraseña</strong></p>
+  <div class="acciones"><button type="button" id="btnDemoPropietario" class="secundario crece">Entrar como propietario (temporal)</button>
+  <button type="button" id="btnDemoEmpleada" class="secundario crece">Entrar como empleada (temporal)</button></div></div>
   <form id="formNuevaClave" class="oculto" novalidate>
     <p>Escribe tu contraseña nueva para terminar de recuperarla.</p>
     <label for="claveNueva">Contraseña nueva</label><input id="claveNueva" type="password" autocomplete="new-password" minlength="10" required>
@@ -287,7 +299,8 @@ details.desplegable{margin-top:12px}details.desplegable>summary{cursor:pointer;f
   <section id="vistaPerfil" class="tarjeta oculto"></section>
   <section id="vistaCasa" class="oculto"></section>
 </section>
-<p class="pie">HomeControl Pro · v16</p>
+<section id="pantallaDemo" class="oculto"></section>
+<p class="pie">HomeControl Pro · v17</p>
 <dialog id="dialogoConfirmar" aria-labelledby="dialogoTexto">
   <form method="dialog" id="formDialogo">
     <p id="dialogoTexto"></p>
@@ -2570,6 +2583,145 @@ async function iniciar(){
     }
   }else mostrarLogin();
 }
+
+/* ===== v17: prueba temporal, disponibilidad, nómina y enlace CommonNest ===== */
+const DIAS_DISP=["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
+function leerLocal(clave,def){ try{return JSON.parse(localStorage.getItem(clave))??def}catch(e){return def} }
+function guardarLocal(clave,v){ try{localStorage.setItem(clave,JSON.stringify(v))}catch(e){} }
+function disponibilidadHTML(clave,titulo){
+  const d=leerLocal(clave,{dias:[0,2,4],desde:"09:00",hasta:"13:00",visible:true});
+  return `<div class="tarjeta"><h3>${titulo}</h3>
+  <p class="gris">Marca cuándo puedes trabajar. Solo se comparte si activas aparecer en el tablón.</p>
+  <div class="chips" role="group" aria-label="Días disponibles">${DIAS_DISP.map((x,i)=>`<button type="button" class="chip ${d.dias.includes(i)?"activa":""}" data-disp-dia="${i}" data-disp-clave="${esc(clave)}" aria-pressed="${d.dias.includes(i)}">${x}</button>`).join("")}</div>
+  <div class="rejilla2"><div><label>Desde</label><input type="time" value="${esc(d.desde)}" data-disp-desde="${esc(clave)}"></div>
+  <div><label>Hasta</label><input type="time" value="${esc(d.hasta)}" data-disp-hasta="${esc(clave)}"></div></div>
+  <label class="casilla"><input type="checkbox" data-disp-visible="${esc(clave)}" ${d.visible?"checked":""}><span>Aparecer en el tablón de sustitutas y en CommonNest · Servicios · Contratar empleada de hogar</span></label>
+  <div class="acciones"><button type="button" class="verde crece" data-disp-guardar="${esc(clave)}">Guardar disponibilidad</button></div></div>`;
+}
+function enlazarDisponibilidad(raiz){
+  raiz.querySelectorAll("[data-disp-dia]").forEach(b=>b.onclick=()=>{b.classList.toggle("activa");b.setAttribute("aria-pressed",b.classList.contains("activa"))});
+  raiz.querySelectorAll("[data-disp-guardar]").forEach(b=>b.onclick=()=>{
+    const clave=b.dataset.dispGuardar, caja=b.closest(".tarjeta");
+    const dias=[...caja.querySelectorAll("[data-disp-dia].activa")].map(x=>Number(x.dataset.dispDia));
+    guardarLocal(clave,{dias,desde:caja.querySelector("[data-disp-desde]").value||"09:00",hasta:caja.querySelector("[data-disp-hasta]").value||"13:00",visible:caja.querySelector("[data-disp-visible]").checked});
+    mensaje("Disponibilidad guardada en este dispositivo.");
+  });
+}
+function tablonSustitutasHTML(){
+  const ejemplos=[["María · ejemplo","Lun, Mié y Vie · 09:00–13:00","Limpieza y plancha"],["Lucía · ejemplo","Mar y Jue · 10:00–14:00","Limpieza y cocina"]];
+  return `<div class="tarjeta"><h3>Tablón de sustitutas</h3>
+  <p class="gris">Vista previa con ejemplos. Al enlazarlo, aquí aparecerán empleadas disponibles de tu zona que hayan aceptado mostrarse.</p>
+  <div class="rejilla2">${ejemplos.map(x=>`<div class="tarjeta-mini"><strong>${x[0]}</strong><div>${x[1]}</div><div class="gris">${x[2]}</div>
+  <div class="acciones"><button type="button" class="secundario crece" data-sustituta="${esc(x[0])}">Contactar</button></div></div>`).join("")}</div></div>`;
+}
+function commonNestHTML(){
+  return `<div class="tarjeta"><h3>CommonNest · Servicios</h3>
+  <div class="tarjeta-mini"><strong>Contratar empleada de hogar</strong>
+  <p class="gris">Categoría preparada: el vecino verá empleadas disponibles, su horario y podrá contactar. Sin datos reales hasta activar el enlace.</p>
+  <div class="acciones"><button type="button" class="secundario crece" data-commonnest>Ver cómo se verá</button></div></div></div>`;
+}
+function gestoriaHTML(){
+  return `<div class="tarjeta"><h3>Gestoría de confianza</h3>
+  <p class="gris">Si quieres, te presentamos una gestoría para el alta y la nómina. HomeControl Pro no hace el contrato ni cobra por colocarte a nadie.</p>
+  <label>Tu nombre</label><input id="gestoriaNombre" autocomplete="name">
+  <label>Tu móvil</label><input id="gestoriaMovil" autocomplete="tel" inputmode="tel">
+  <label class="casilla"><input type="checkbox" id="gestoriaConsentimiento"><span>Acepto que paséis mi nombre y móvil a la gestoría para que me contacte.</span></label>
+  <div class="acciones"><button type="button" id="btnGestoria" class="verde crece" disabled>Preparar solicitud</button></div>
+  <div id="gestoriaResultado"></div></div>`;
+}
+function nominaHTML(salarioDefecto){
+  return `<div class="tarjeta"><h3>Nómina mensual y cuota</h3>
+  <p class="gris">Calcula el mes y descarga la nómina en PDF. La cuota oficial la domicilia la Tesorería el mes siguiente.</p>
+  <div class="legal-grid"><div><label for="nominaHoras">Horas del mes</label><input id="nominaHoras" type="number" min="0" step="0.5" inputmode="decimal" value="43"></div>
+  <div><label for="nominaSalario">Salario bruto del mes (€)</label><input id="nominaSalario" type="number" min="0" step="1" inputmode="decimal" value="${salarioDefecto||520}"></div>
+  <div><label for="nominaContrato">Contrato</label><select id="nominaContrato"><option value="indefinido">Indefinido</option><option value="temporal">Temporal</option></select></div></div>
+  <div id="nominaResultado" style="margin-top:12px"></div>
+  <div class="acciones"><button type="button" id="btnNominaPDF" class="verde crece">Descargar nómina PDF</button></div>
+  <h3>Recordatorios del mes</h3>
+  <label class="casilla"><input type="checkbox" data-recordatorio="salario"><span>Pagar el salario neto a fin de mes</span></label>
+  <label class="casilla"><input type="checkbox" data-recordatorio="nomina"><span>Entregar la nómina a la empleada</span></label>
+  <label class="casilla"><input type="checkbox" data-recordatorio="cuota"><span>Comprobar el cargo de la cuota el mes siguiente</span></label>
+  <div class="acciones"><button type="button" id="btnRecordatorios" class="secundario crece">Guardar recordatorios</button></div></div>`;
+}
+function calculoNomina(){
+  const horas=Math.max(0,parseImporte($("nominaHoras").value)||0), salario=Math.max(0,parseImporte($("nominaSalario").value)||0);
+  const r=calculoLegal(horas*12/52,salario,$("nominaContrato").value==="temporal");
+  return {horas,salario,r};
+}
+function enlazarNominaGestoria(raiz){
+  const pintar=()=>{ if(!$("nominaResultado"))return; const {horas,salario,r}=calculoNomina();
+    $("nominaResultado").innerHTML=`<div class="legal-res">
+    <div class="fila"><span>Horas del mes</span><strong>${horas} h</strong></div>
+    <div class="fila"><span>Salario bruto</span><span>${euros(salario)}</span></div>
+    <div class="fila"><span>Su cotización</span><span>− ${euros(r.cuotaTrabajadora)}</span></div>
+    <div class="fila"><span>Neto a pagarle</span><strong>${euros(r.netoMes)}</strong></div>
+    <div class="fila"><span>Cuota a tu cargo</span><span>${euros(r.cuotaEmpleador)}</span></div>
+    <div class="fila"><span>Coste total del mes</span><span class="legal-total">${euros(r.costeMes)}</span></div></div>`; };
+  ["nominaHoras","nominaSalario","nominaContrato"].forEach(id=>{const el=$(id); if(el){el.oninput=pintar;el.onchange=pintar}});
+  pintar();
+  const rec=leerLocal("hcp_recordatorios",{});
+  raiz.querySelectorAll("[data-recordatorio]").forEach(c=>c.checked=!!rec[c.dataset.recordatorio]);
+  if($("btnRecordatorios"))$("btnRecordatorios").onclick=()=>{const o={};raiz.querySelectorAll("[data-recordatorio]").forEach(c=>o[c.dataset.recordatorio]=c.checked);guardarLocal("hcp_recordatorios",o);mensaje("Recordatorios guardados en este dispositivo.")};
+  if($("btnNominaPDF"))$("btnNominaPDF").onclick=()=>{
+    const {horas,salario,r}=calculoNomina(), mes=new Date().toLocaleDateString("es-ES",{month:"long",year:"numeric"});
+    try{
+      if(!window.jspdf||!window.jspdf.jsPDF)throw new Error("pdf");
+      const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
+      doc.setFont("helvetica","bold");doc.setFontSize(18);doc.text("Nómina mensual",14,18);
+      doc.setFontSize(12);doc.text("Mes: "+mes,14,28);doc.setFont("helvetica","normal");
+      const lineas=[["Horas del mes",horas+" h"],["Salario bruto",euros(salario)],["Cotización de la empleada","- "+euros(r.cuotaTrabajadora)],["Neto a percibir",euros(r.netoMes)],["Cuota a cargo del empleador",euros(r.cuotaEmpleador)],["Coste total del mes",euros(r.costeMes)]];
+      let y=42; lineas.forEach(l=>{doc.text(l[0],14,y);doc.text(l[1],150,y);y+=10});
+      doc.setFontSize(10);doc.text("Documento orientativo generado con HomeControl Pro. La cuota oficial la calcula la Tesorería.",14,y+8,{maxWidth:180});
+      doc.save("nomina-"+new Date().getFullYear()+"-"+pad2(new Date().getMonth()+1)+".pdf");
+      mensaje("Nómina PDF generada.");
+    }catch(e){mensaje("No se ha podido generar el PDF. Vuelve a intentarlo.","error")}
+  };
+  const consent=$("gestoriaConsentimiento"), btn=$("btnGestoria");
+  if(consent&&btn){consent.onchange=()=>btn.disabled=!consent.checked;
+    btn.onclick=()=>{const n=$("gestoriaNombre").value.trim(),m=$("gestoriaMovil").value.trim();
+      if(!n||!m){mensaje("Pon nombre y móvil para preparar la solicitud.","error");return}
+      $("gestoriaResultado").innerHTML=`<div class="aviso">Solicitud preparada para ${esc(n)}. Todavía no se ha enviado a ninguna gestoría.</div>`;};}
+  raiz.querySelectorAll("[data-commonnest]").forEach(b=>b.onclick=()=>mensaje("Categoría preparada en CommonNest · Servicios · Contratar empleada de hogar. Aún sin datos reales."));
+  raiz.querySelectorAll("[data-sustituta]").forEach(b=>b.onclick=()=>mensaje("Ejemplo de tablón: todavía no se contacta con nadie real."));
+}
+/* Ampliar pantallas reales sin tocar datos */
+const panelLegalHTMLBase=panelLegalHTML;
+panelLegalHTML=function(ctx){const e=ctx.empleadas.find(x=>x.user_id===empleadaFiltroId)||ctx.empleadas[0];const t=e?tarifaEfectiva(e,ctx.casa):0;
+  return panelLegalHTMLBase(ctx)+nominaHTML(t?Math.round(t*43):520)+gestoriaHTML()+commonNestHTML();};
+const enlazarLegalBase=enlazarLegal;
+enlazarLegal=function(ctx){enlazarLegalBase(ctx);enlazarNominaGestoria($("vistaCasa"));};
+const panelEmpleadasHTMLBase=panelEmpleadasHTML;
+panelEmpleadasHTML=function(ctx){return panelEmpleadasHTMLBase(ctx)+tablonSustitutasHTML()+commonNestHTML();};
+const panelTurnosHTMLBase=panelTurnosHTML;
+panelTurnosHTML=function(ctx){let h=panelTurnosHTMLBase(ctx);
+  if(!esPropietario(ctx.m)&&!ctx.archivada)h+=disponibilidadHTML("hcp_disp_"+ctx.m.house_id+"_"+usuario.id,"Mi disponibilidad");
+  return h;};
+const enlazarCasaBase=enlazarCasa;
+enlazarCasa=function(ctx){enlazarCasaBase(ctx);enlazarDisponibilidad($("vistaCasa"));enlazarNominaGestoria($("vistaCasa"));};
+/* Demo temporal local */
+let demoRol=null;
+function pintarDemo(){
+  const propietario=demoRol==="propietario";
+  $("pantallaLogin").classList.add("oculto");$("pantallaApp").classList.add("oculto");$("pantallaDemo").classList.remove("oculto");
+  $("cabeceraNav").classList.add("oculto");$("btnPerfilCabecera").classList.add("oculto");$("btnAtras").classList.add("oculto");
+  $("btnSalir").classList.remove("oculto");$("subtituloCabecera").textContent=propietario?"Propietario · prueba":"Empleada · prueba";
+  $("pantallaDemo").innerHTML=`<div class="demo-banner">PRUEBA TEMPORAL · Datos de ejemplo, no se guarda nada real</div>
+  <div class="tarjeta"><h2>${propietario?"Casa de ejemplo":"Hola, empleada de ejemplo"}</h2>
+  <p class="gris">${propietario?"Turnos, empleada, pagos, Legal y sustitutas en un solo sitio.":"Tus turnos, tu disponibilidad y tus cobros."}</p></div>
+  ${propietario?tablonSustitutasHTML()+nominaHTML(520)+gestoriaHTML()+commonNestHTML()
+    :disponibilidadHTML("hcp_disp_demo","Mi disponibilidad")+`<div class="tarjeta"><h3>Mis cobros</h3><div class="legal-res">
+      <div class="fila"><span>Este mes · ejemplo</span><strong>43 h</strong></div>
+      <div class="fila"><span>Neto estimado</span><strong>${euros(calculoLegal(10,520,false).netoMes)}</strong></div></div></div>`+commonNestHTML()}
+  <div class="acciones"><button type="button" id="btnSalirDemo" class="secundario crece">Salir de la prueba</button></div>`;
+  enlazarDisponibilidad($("pantallaDemo"));enlazarNominaGestoria($("pantallaDemo"));
+  $("btnSalirDemo").onclick=salirDemo;window.scrollTo({top:0});
+}
+function salirDemo(){demoRol=null;$("pantallaDemo").classList.add("oculto");$("pantallaDemo").innerHTML="";mostrarLogin();}
+$("btnDemoPropietario").onclick=()=>{demoRol="propietario";pintarDemo();};
+$("btnDemoEmpleada").onclick=()=>{demoRol="empleada";pintarDemo();};
+const btnSalirBase=$("btnSalir").onclick;
+$("btnSalir").onclick=e=>{if(demoRol){salirDemo();return}return btnSalirBase(e);};
+
 ajustarAltoCabecera();
 iniciar().catch(e=>{ mensaje(errorEspanol(e),"error"); mostrarLogin(); });
 </script>
