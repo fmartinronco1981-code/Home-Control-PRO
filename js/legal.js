@@ -43,14 +43,12 @@ function panelLegalHTML(ctx){
   const horasSugeridas=empleada?horasSemanalesHorario(ctx.casa.id,empleada.user_id):10;const precioSugerido=tarifa||12;
   return `<div class="tarjeta">
     <h3>Todo legal: cuánto cuesta tenerla de alta</h3>
-    <p class="gris">Pon lo que cobra ella neto por hora y las horas a la semana: te calculo el bruto, lo que pagas tú en total al mes y a cuánto te sale su hora como empleador. Cálculo orientativo con los tramos de 2026; el recibo oficial lo calcula la Tesorería y se domicilia el mes siguiente.</p>
+    <p class="gris">Pon las horas a la semana y lo que cobra ella <strong>en mano (neto)</strong> por hora. Debajo te digo, ya con Seguridad Social y todo incluido, cuánto te sale a ti en total.</p>
     <div class="legal-grid">
       <div><label for="legalHoras">Horas a la semana</label>
       <input id="legalHoras" type="number" min="1" max="40" step="0.5" inputmode="decimal" value="${horasSugeridas}"></div>
       <div><label for="legalNetoHora">Ella cobra neto por hora (€)</label>
       <input id="legalNetoHora" type="number" min="0" step="0.5" inputmode="decimal" value="${precioSugerido}"></div>
-      <div><label for="legalBrutoHora">Bruto por hora (€)</label>
-      <input id="legalBrutoHora" type="number" min="0" step="0.01" inputmode="decimal" value=""></div>
       <div><label for="legalContrato">Tipo de contrato</label>
       <select id="legalContrato"><option value="indefinido">Indefinido</option><option value="temporal">Temporal</option></select></div>
     </div>
@@ -81,44 +79,29 @@ function panelLegalHTML(ctx){
   </div>`;
 }
 function enlazarLegal(ctx){
-  const horas=$("legalHoras"),neto=$("legalNetoHora"),bruto=$("legalBrutoHora"),contrato=$("legalContrato"),salida=$("legalResultado");
-  if(!horas||!neto||!bruto||!contrato||!salida) return;
-  let editando="neto"; // lo que pone el vecino es el neto
+  const horas=$("legalHoras"),neto=$("legalNetoHora"),contrato=$("legalContrato"),salida=$("legalResultado");
+  if(!horas||!neto||!contrato||!salida) return;
   const pintar=()=>{
     const h=Math.min(40,Math.max(0,parseImporte(horas.value)||0));
     const temporal=contrato.value==="temporal";
     if(!h){ salida.innerHTML=`<div class="aviso">Pon las horas a la semana y lo que cobra ella neto por hora.</div>`; return; }
     const horasMes=h*52/12;
-    let salarioBrutoMes,netoMes;
-    if(editando==="bruto"){
-      const bh=Math.max(0,parseImporte(bruto.value)||0);
-      if(!bh){ salida.innerHTML=`<div class="aviso">Pon lo que cobra ella neto por hora.</div>`; return; }
-      salarioBrutoMes=bh*horasMes;
-      netoMes=calculoLegal(h,salarioBrutoMes,temporal).netoMes;
-      neto.value=(Math.round(netoMes/horasMes*100)/100).toFixed(2);
-    }else{
-      const nh=Math.max(0,parseImporte(neto.value)||0);
-      if(!nh){ salida.innerHTML=`<div class="aviso">Pon lo que cobra ella neto por hora.</div>`; return; }
-      netoMes=nh*horasMes;
-      salarioBrutoMes=brutoDesdeNeto(netoMes,temporal);
-      bruto.value=(Math.round(salarioBrutoMes/horasMes*100)/100).toFixed(2);
-    }
+    const nh=Math.max(0,parseImporte(neto.value)||0);
+    if(!nh){ salida.innerHTML=`<div class="aviso">Pon lo que cobra ella en mano (neto) por hora.</div>`; return; }
+    const netoMes=nh*horasMes;
+    const salarioBrutoMes=brutoDesdeNeto(netoMes,temporal);
     const r=calculoLegal(h,salarioBrutoMes,temporal);
     const netoMinimoHora=calculoLegal(h,r.minimoMes,temporal).netoMes/horasMes;
     salida.innerHTML=`${r.bajoMinimo?`<div class="aviso rojo"><strong>Ojo:</strong> con ese neto el bruto queda por debajo del mínimo para ${h} h/semana. Ella debería cobrar al menos ${euros(netoMinimoHora)}/h netos (${euros(r.minimoMes)}/mes brutos con pagas incluidas).</div>`:""}
     <div class="legal-res">
-      <div class="fila"><span>Ella cobra neto</span><strong>${euros(netoMes/horasMes)}/h · ${euros(netoMes)}/mes</strong></div>
-      <div class="fila"><span>Salario bruto (pagas incluidas)</span><span>${euros(salarioBrutoMes/horasMes)}/h · ${euros(salarioBrutoMes)}/mes</span></div>
-      <div class="fila"><span>Base de cotización (tramo)</span><span>${euros(r.base)}</span></div>
-      <div class="fila"><span>Su parte de cotización (ya descontada de su neto)</span><span>${euros(r.cuotaTrabajadora)}</span></div>
-      <div class="fila"><span>Seguridad Social a tu cargo</span><span>${euros(r.cuotaEmpleador)}</span></div>
-      <div class="fila"><span>Lo que pagas tú en total al mes</span><span class="legal-total">${euros(r.costeMes)}</span></div>
-      <div class="fila"><span>La hora de la empleada te sale a ti a</span><strong>${euros(r.costeMes/horasMes)}/h</strong></div>
-      <div class="fila"><span>Coste total al año</span><span>${euros(Math.round(r.costeMes*100)/100*12)}</span></div>
+      <div class="fila"><span>👩 Ella cobra en mano (neto)</span><strong>${euros(netoMes/horasMes)}/h</strong></div>
+      <div class="fila"><span></span><span>${euros(netoMes)}/mes · ${euros(netoMes*12)}/año</span></div>
+      <div class="fila"><span>🏠 A ti te sale en total, ya con Seguridad Social y todo</span><strong class="legal-total">${euros(r.costeMes/horasMes)}/h</strong></div>
+      <div class="fila"><span></span><strong>${euros(r.costeMes)}/mes · ${euros(Math.round(r.costeMes*100)/100*12)}/año</strong></div>
+      <p class="gris" style="margin:8px 0 0">La diferencia entre lo que cobra ella y lo que pagas tú es la Seguridad Social de los dos. No hay otro coste escondido: ese total es lo que sale de tu bolsillo.</p>
     </div>`;
   };
-  neto.oninput=()=>{editando="neto";pintar();};
-  bruto.oninput=()=>{editando="bruto";pintar();};
+  neto.oninput=pintar;
   [horas,contrato].forEach(el=>{ el.oninput=pintar; el.onchange=pintar; });
   pintar();
 }
@@ -161,7 +144,7 @@ function descargarNominaPDF(){
 function enlazarNomina(){
  if(!$("nominaMes"))return;
  $("nominaMes").value=new Date().toISOString().slice(0,7);
- ["legalHoras","legalNetoHora","legalBrutoHora","legalContrato","nominaMes","vacacionesUsadas"].forEach(id=>{$(id).addEventListener("input",pintarNomina);$(id).addEventListener("change",pintarNomina);});
+ ["legalHoras","legalNetoHora","legalContrato","nominaMes","vacacionesUsadas"].forEach(id=>{$(id).addEventListener("input",pintarNomina);$(id).addEventListener("change",pintarNomina);});
  $("btnNominaPDF").onclick=descargarNominaPDF;
  $("btnGestoria").onclick=()=>{
   if(!$("gestoriaConsentimiento").checked){mensaje("Marca primero el consentimiento para preparar la solicitud.","error");return;}
