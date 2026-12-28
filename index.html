@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#073763">
-<title>HomeControl Pro v16.4</title>
+<title>HomeControl Pro v16.5</title>
 <link rel="manifest" href='data:application/manifest+json,{"name":"HomeControl Pro","short_name":"HomeControl","start_url":".","display":"standalone","background_color":"#e3ebf5","theme_color":"#073763","icons":[]}'>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -237,6 +237,13 @@ details.desplegable{margin-top:12px}details.desplegable>summary{cursor:pointer;f
 }
 @media(max-width:360px){.cabecera-nav{gap:4px}.cabecera-nav button{font-size:12px;padding:8px 3px}.contador-pendientes{min-width:20px;height:20px;font-size:11.5px}}
 @media(max-width:390px){.selector-empleada{gap:8px;padding:10px}.marca h1{font-size:17px}.btn-cerrar-sesion{font-size:12.5px;padding:8px 9px}.cabecera-nav button{font-size:13px;padding:8px 4px}.contador-pendientes{min-width:21px;height:21px;margin-left:3px;padding:0 5px}}
+.tipo-cuenta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.tipo-cuenta label{display:flex;gap:8px;align-items:flex-start;margin:0;border:1.5px solid var(--borde);border-radius:12px;padding:10px;background:#fff;font-weight:800;font-size:14.5px;line-height:1.25;min-width:0}
+.tipo-cuenta label:has(input:checked){border-color:var(--principal);background:#eef6fd;box-shadow:0 0 0 2px rgba(22,131,214,.18)}
+.tipo-cuenta small{font-weight:600;color:var(--gris);font-size:12px}
+.tipo-cuenta input[type=radio]{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:18px;height:18px;min-height:0;margin:2px 0 0;padding:0;border:2px solid #8fb6d6;border-radius:4px;background:#fff;box-shadow:none;cursor:pointer}
+.tipo-cuenta input[type=radio]:checked{background:var(--principal);border-color:var(--principal);box-shadow:inset 0 0 0 3px #fff}
+@media(max-width:390px){.tipo-cuenta{gap:6px}.tipo-cuenta label{padding:8px;font-size:13.5px}.tipo-cuenta small{font-size:11.5px}}
 </style>
 </head>
 <body>
@@ -268,9 +275,9 @@ details.desplegable{margin-top:12px}details.desplegable>summary{cursor:pointer;f
       <label for="nombre">Nombre</label><input id="nombre" autocomplete="name">
       <label for="movil">Móvil</label><input id="movil" autocomplete="tel" inputmode="tel">
       <label>¿Qué eres?</label>
-      <div class="acciones" role="radiogroup" aria-label="Tipo de cuenta">
-        <label class="crece"><input type="radio" name="tipoCuenta" value="owner"> Propietario<br><small>Paga suscripción por casa</small></label>
-        <label class="crece"><input type="radio" name="tipoCuenta" value="employee"> Empleada<br><small>Gratis, sin casa: publica tu disponibilidad</small></label>
+      <div class="tipo-cuenta" role="radiogroup" aria-label="Tipo de cuenta">
+        <label><input type="radio" name="tipoCuenta" value="owner"><span>Propietario<br><small>Paga suscripción por casa</small></span></label>
+        <label><input type="radio" name="tipoCuenta" value="employee"><span>Empleada<br><small>Gratis, sin casa: publica tu disponibilidad</small></span></label>
       </div>
     </div>
     <label for="correo">Correo</label><input id="correo" type="email" autocomplete="email" required>
@@ -302,7 +309,7 @@ details.desplegable{margin-top:12px}details.desplegable>summary{cursor:pointer;f
   <section id="vistaDisponibilidad" class="oculto"></section>
   <section id="vistaCasa" class="oculto"></section>
 </section>
-<p class="pie">HomeControl Pro · v16.4</p>
+<p class="pie">HomeControl Pro · v16.5</p>
 <dialog id="dialogoConfirmar" aria-labelledby="dialogoTexto">
   <form method="dialog" id="formDialogo">
     <p id="dialogoTexto"></p>
@@ -1647,7 +1654,7 @@ function exportarRegistroPDF(ctx){
   }
 }
 
-/* Disponibilidad empleada -> CommonNest Servicios (v16.4, puente multi-urbanización)
+/* Disponibilidad empleada -> CommonNest Servicios (v16.5, puente multi-urbanización)
    La empleada elige varias urbanizaciones por nombre/distrito; se guarda en
    HomeControlPro y se publica en CommonNest service_providers
    (source='homecontrolpro') con su id+token puente. Quitar la casilla o
@@ -1656,7 +1663,6 @@ const COMMONNEST_BACKEND_URL="https://jstyfpoqjfpoanptdalu.supabase.co";
 const COMMONNEST_BACKEND_KEY="sb_publishable_dxh_M8NUmREmgulbSHfaQQ_uUglCFgf"; /* clave pública CommonNest: solo listado urbanizaciones */
 let dispUrbanizaciones=null,dispUrbanizacionesError=false;
 let dispSeleccionadas=null,dispServidorIntentado=false,dispServidorPromise=null;
-const DISP_DISTRITOS=["Las Rozas","Pozuelo de Alarcón","Majadahonda"];
 async function cargarUrbanizacionesCommonNest(){if(dispUrbanizaciones)return dispUrbanizaciones;try{const r=await fetch(COMMONNEST_BACKEND_URL+"/rest/v1/rpc/urbanizaciones_disponibles",{method:"POST",headers:{apikey:COMMONNEST_BACKEND_KEY,Authorization:"Bearer "+COMMONNEST_BACKEND_KEY,"Content-Type":"application/json"},body:"{}"});if(!r.ok)throw 0;const lista=await r.json();dispUrbanizaciones=(Array.isArray(lista)?lista:[]).map(u=>({id:String(u.id||""),name:String(u.name||""),district:String(u.district||""),address:String(u.address||"")})).filter(u=>u.id&&u.name)}catch(e){dispUrbanizaciones=[];dispUrbanizacionesError=true}return dispUrbanizaciones}
 const DISP_PERFILES=["Limpieza","Cocina","Cuidado de niños","Cuidado de mayores","Plancha","Interna","Por horas"];
 function dispLeer(){try{return JSON.parse(localStorage.getItem("hcp_disponibilidad")||"{}")}catch(e){return{}}}
@@ -1678,8 +1684,7 @@ function disponibilidadHTML(){
  <form id="formDisponibilidad" class="formulario" novalidate>
  <label for="dispNombre">Nombre que verá el vecino</label><input id="dispNombre" value="${esc(d.nombre||(perfil&&perfil.full_name)||"")}" autocomplete="name">
  <fieldset><legend>Urbanizaciones donde quieres aparecer (puedes marcar varias)</legend>
- <label for="dispBuscar">Buscar por nombre, distrito o dirección</label><input id="dispBuscar" type="search" placeholder="Ej.: Las Rozas, Pozuelo, Majadahonda…" autocomplete="off">
- <label for="dispDistrito">Distrito / municipio</label><select id="dispDistrito"><option value="">Todos</option>${DISP_DISTRITOS.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select>
+ <div id="dispDistritoWrap"><label for="dispDistrito">Distrito / municipio</label><select id="dispDistrito"><option value="">Todos</option></select></div>
  <div id="dispListaUrbanizaciones"><p class="gris">Cargando urbanizaciones…</p></div>
  <p class="gris" id="dispComunidadAyuda">${sel.size?`Marcadas: ${sel.size}.`:"Marca al menos una urbanización."}</p>
  </fieldset>
@@ -1692,12 +1697,13 @@ function disponibilidadHTML(){
 }
 function dispPintarListaUrbanizaciones(){
  const caja=document.getElementById("dispListaUrbanizaciones");if(!caja)return;
- const q=dispNorm(document.getElementById("dispBuscar")?.value||"");
- const distrito=document.getElementById("dispDistrito")?.value||"";
+ const selDistrito=document.getElementById("dispDistrito");
+ const distritos=[...new Set([...(dispUrbanizaciones||[]),...dispSeleccion().values()].map(u=>String(u.district||"").trim()).filter(Boolean))].sort((a,b)=>dispNorm(a).localeCompare(dispNorm(b)));
+ if(selDistrito){const actual=selDistrito.value;selDistrito.innerHTML=`<option value="">Todos</option>`+distritos.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");selDistrito.value=distritos.includes(actual)?actual:"";document.getElementById("dispDistritoWrap")?.classList.toggle("oculto",!distritos.length)}
+ const distrito=selDistrito?.value||"";
  const sel=dispSeleccion();
  const lista=(dispUrbanizaciones||[]).filter(u=>{
   if(distrito&&dispNorm(u.district)!==dispNorm(distrito)&&!dispNorm(u.name+" "+u.address).includes(dispNorm(distrito.replace(" de Alarcón",""))))return false;
-  if(q&&!dispNorm(u.name+" "+u.district+" "+u.address).includes(q))return false;
   return true;
  });
  /* Las ya marcadas se ven siempre, aunque el filtro las oculte, para poder desmarcarlas. */
@@ -1705,7 +1711,7 @@ function dispPintarListaUrbanizaciones(){
  sel.forEach((c,id)=>{if(!visibles.has(id))visibles.set(id,c)});
  const ordenadas=[...visibles.values()].sort((a,b)=>dispNorm(a.district||"~").localeCompare(dispNorm(b.district||"~"))||dispNorm(a.name).localeCompare(dispNorm(b.name)));
  caja.innerHTML=ordenadas.length?ordenadas.map(u=>`<label class="casilla"><input type="checkbox" data-disp-urbanizacion="${esc(u.id)}" ${sel.has(u.id)?"checked":""}> <span><strong>${esc(u.name)}</strong>${u.district?` · ${esc(u.district)}`:""}${u.address?`<br><span class="gris">${esc(u.address)}</span>`:""}</span></label>`).join("")
-  :`<p class="gris">${dispUrbanizacionesError?"No se ha podido cargar la lista. Inténtalo otra vez en unos minutos.":(dispUrbanizaciones||[]).length?"Ninguna urbanización coincide con esa búsqueda.":"Todavía no hay urbanizaciones disponibles en CommonNest."}</p>`;
+  :`<p class="gris">${dispUrbanizacionesError?"No se ha podido cargar la lista. Inténtalo otra vez en unos minutos.":(dispUrbanizaciones||[]).length?"Ninguna urbanización en ese distrito.":"Todavía no hay urbanizaciones disponibles en CommonNest."}</p>`;
  caja.querySelectorAll("[data-disp-urbanizacion]").forEach(chk=>chk.onchange=()=>{
   const u=(dispUrbanizaciones||[]).find(x=>x.id===chk.dataset.dispUrbanizacion)||sel.get(chk.dataset.dispUrbanizacion);
   if(!u)return;
@@ -1749,9 +1755,8 @@ async function dispAdoptarServidor(){
 function enlazarDisponibilidad(){
  const f=document.getElementById("formDisponibilidad"); if(!f)return;
  dispAdoptarServidor();
- const demo=[{id:"demo-las-rozas",name:"Urbanización de ejemplo",district:"Las Rozas",address:"Calle de ejemplo 1"},{id:"demo-pozuelo",name:"Residencial de ejemplo",district:"Pozuelo de Alarcón",address:"Avenida de ejemplo 2"},{id:"demo-majadahonda",name:"Comunidad de ejemplo",district:"Majadahonda",address:"Plaza de ejemplo 3"}];
+ const demo=[{id:"demo-ejemplo",name:"Urbanización de ejemplo",district:"",address:""}];
  (accesoTemporal?Promise.resolve(demo):cargarUrbanizacionesCommonNest()).then(list=>{dispUrbanizaciones=list;dispPintarListaUrbanizaciones()});
- document.getElementById("dispBuscar").oninput=dispPintarListaUrbanizaciones;
  document.getElementById("dispDistrito").onchange=dispPintarListaUrbanizaciones;
  document.getElementById("btnDispAnadirTurno").onclick=()=>{const d=dispRecoger();d.turnos.push({dias:[],desde:"16:00",hasta:"20:00"});localStorage.setItem("hcp_disponibilidad",JSON.stringify(d));pintarDisponibilidad()};
  f.querySelectorAll("[data-disp-quitar]").forEach(b=>b.onclick=()=>{const d=dispRecoger();d.turnos.splice(+b.dataset.dispQuitar,1);localStorage.setItem("hcp_disponibilidad",JSON.stringify(d));pintarDisponibilidad()});
