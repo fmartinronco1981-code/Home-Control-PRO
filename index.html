@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#073763">
-<title>HomeControl Pro v16.3</title>
+<title>HomeControl Pro v16.4</title>
 <link rel="manifest" href='data:application/manifest+json,{"name":"HomeControl Pro","short_name":"HomeControl","start_url":".","display":"standalone","background_color":"#e3ebf5","theme_color":"#073763","icons":[]}'>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -267,6 +267,11 @@ details.desplegable{margin-top:12px}details.desplegable>summary{cursor:pointer;f
     <div id="camposRegistro" class="oculto">
       <label for="nombre">Nombre</label><input id="nombre" autocomplete="name">
       <label for="movil">Móvil</label><input id="movil" autocomplete="tel" inputmode="tel">
+      <label>¿Qué eres?</label>
+      <div class="acciones" role="radiogroup" aria-label="Tipo de cuenta">
+        <label class="crece"><input type="radio" name="tipoCuenta" value="owner"> Propietario<br><small>Paga suscripción por casa</small></label>
+        <label class="crece"><input type="radio" name="tipoCuenta" value="employee"> Empleada<br><small>Gratis, sin casa: publica tu disponibilidad</small></label>
+      </div>
     </div>
     <label for="correo">Correo</label><input id="correo" type="email" autocomplete="email" required>
     <label for="clave">Contraseña</label><input id="clave" type="password" autocomplete="current-password" required>
@@ -285,7 +290,7 @@ details.desplegable{margin-top:12px}details.desplegable>summary{cursor:pointer;f
     <label for="claveNueva">Contraseña nueva</label><input id="claveNueva" type="password" autocomplete="new-password" minlength="10" required>
     <div class="acciones"><button type="submit" class="crece">Guardar contraseña nueva</button></div>
   </form>
-  <p class="gris centro"><button type="button" class="btn-ayuda" data-ayuda="No eliges rol al registrarte: en cada casa eres propietario o empleada según la invitación o la casa que crees." aria-label="Cómo funciona">?</button></p>
+  <p class="gris centro"><button type="button" class="btn-ayuda" data-ayuda="Propietario paga suscripción por casa. Empleada es gratis y puede publicar disponibilidad sin pertenecer a ninguna casa." aria-label="Cómo funciona">?</button></p>
 </section>
 
 <section id="pantallaApp" class="oculto">
@@ -297,7 +302,7 @@ details.desplegable{margin-top:12px}details.desplegable>summary{cursor:pointer;f
   <section id="vistaDisponibilidad" class="oculto"></section>
   <section id="vistaCasa" class="oculto"></section>
 </section>
-<p class="pie">HomeControl Pro · v16.3</p>
+<p class="pie">HomeControl Pro · v16.4</p>
 <dialog id="dialogoConfirmar" aria-labelledby="dialogoTexto">
   <form method="dialog" id="formDialogo">
     <p id="dialogoTexto"></p>
@@ -627,12 +632,13 @@ async function cargarYMostrar(){
   $("pantallaLogin").classList.add("oculto");
   $("pantallaApp").classList.remove("oculto");
   if(casaAbiertaId && casaDe(casaAbiertaId)) vistaActual="casa";
-  else if(!membresias.length) vistaActual="casas";
+  else if(!membresias.length) vistaActual=tipoCuentaActual()==="employee"?"disponibilidad":"casas";
   else if(vistaActual==="casa") vistaActual="calendario";
   pintarTodo();
 }
 
 /* ---------- Ayudantes de casa, rol, tarifa y suscripción ---------- */
+function tipoCuentaActual(){return (usuario&&usuario.user_metadata&&usuario.user_metadata.account_type)||localStorage.getItem("hcp_tipo_cuenta")||"";}
 function casaDe(id){ return membresias.find(m=>m.house_id===id)||membresiasArchivadas.find(m=>m.house_id===id)||null; }
 function nombreCasa(id){
   const m=casaDe(id);
@@ -798,7 +804,7 @@ function pintarCabecera(){
     : vistaActual==="pendientes" ? "Pendientes"
     : vistaActual==="disponibilidad" ? "Disponibilidad para CommonNest"
     : "";
-  const esEmpleada=dentro&&membresias.some(m=>m.role==="employee");
+  const esEmpleada=dentro&&(membresias.some(m=>m.role==="employee")||tipoCuentaActual()==="employee");
   $("btnDisponibilidadCabecera").classList.toggle("oculto",!esEmpleada);
   const totalPendientes=dentro?listaPendientes().totalAccionable:0;
   const contador=$("contadorPendientes"), btnPendientes=$("btnPendientesCabecera");
@@ -1641,7 +1647,7 @@ function exportarRegistroPDF(ctx){
   }
 }
 
-/* Disponibilidad empleada -> CommonNest Servicios (v16.3, puente multi-urbanización)
+/* Disponibilidad empleada -> CommonNest Servicios (v16.4, puente multi-urbanización)
    La empleada elige varias urbanizaciones por nombre/distrito; se guarda en
    HomeControlPro y se publica en CommonNest service_providers
    (source='homecontrolpro') con su id+token puente. Quitar la casilla o
@@ -2754,9 +2760,12 @@ $("formLogin").onsubmit=e=>{
     if(modoRegistro){
       const nombre=$("nombre").value.trim();
       if(!nombre) throw new Error("Escribe tu nombre para crear el usuario.");
+      const tipoCuenta=(document.querySelector('input[name="tipoCuenta"]:checked')||{}).value;
+      if(!tipoCuenta) throw new Error("Elige si eres propietario o empleada.");
+      localStorage.setItem("hcp_tipo_cuenta",tipoCuenta);
       if(clave.length<10) throw new Error("La contraseña tiene que tener al menos 10 caracteres.");
       const r=await sb.auth.signUp({email:correo,password:clave,options:{
-        data:{full_name:nombre,phone:$("movil").value.trim()},
+        data:{full_name:nombre,phone:$("movil").value.trim(),account_type:tipoCuenta},
         emailRedirectTo:location.origin+location.pathname}});
       if(r.error) throw r.error;
       if(!r.data.session) mensaje("Usuario creado. Confirma tu correo desde el mensaje que te hemos enviado y después entra.");
